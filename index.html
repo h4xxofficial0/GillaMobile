@@ -3107,14 +3107,21 @@ function drawRare(kind, p, yw, pt, hl, hr, t) {
 }
 async function toggleMic() {
   const btn = document.getElementById('btnMic');
-  if (micStream) { micStream.getTracks().forEach(x=>x.stop()); micStream = analyser = null; btn.textContent='Mic OFF'; btn.classList.remove('active'); return; }
+  if (micStream) { micStream.getTracks().forEach(x=>x.stop()); micStream = analyser = null; voiceTrack = null; setVoiceTrack(); btn.textContent='Mic OFF'; btn.classList.remove('active'); return; }
   try {
+    if (!navigator.mediaDevices?.getUserMedia) return showToast('Mic tidak didukung di sini, buka lewat Chrome/APK','danger',5);
+    const ac = new (window.AudioContext||window.webkitAudioContext)(); ac.resume();
     micStream = await navigator.mediaDevices.getUserMedia({audio:true});
-    const ac = new AudioContext(); await ac.resume();
     analyser = ac.createAnalyser(); analyser.fftSize = 512; micData = new Uint8Array(512);
-    ac.createMediaStreamSource(micStream).connect(analyser);
+    const src = ac.createMediaStreamSource(micStream); src.connect(analyser);
+    voiceTrack = makeVoice(ac, src); setVoiceTrack();
     btn.textContent='Mic ON'; btn.classList.add('active');
-  } catch { showToast('Mic tidak diizinkan','danger'); }
+  } catch (err) {
+    micStream?.getTracks().forEach(x=>x.stop()); micStream = analyser = null;
+    const why = err.name==='NotAllowedError' ? 'Ditolak oleh browser/WebView'
+      : err.name==='NotReadableError' ? 'Mic tidak bisa dibuka (dipakai app lain / izin APK kurang)' : err.message;
+    showToast(`Mic gagal [${err.name}] ${why}`,'danger',6);
+  }
 }
 const micBtn = Object.assign(document.createElement('button'), {className:'iconBtn', id:'btnMic', textContent:'Mic OFF', onclick:toggleMic});
 const monBtn = Object.assign(document.createElement('button'), {className:'iconBtn', textContent:'Jadi Monster', onclick:()=>{
@@ -3351,6 +3358,92 @@ setInterval(() => {
     peerSeen[q.id] = { ms:q.ms, ps:q.ps };
   }
 }, 150);
+
+// ===== Voice chat (WebRTC, sinyal lewat Firebase) =====
+let voiceTrack = null, voiceFx = 0, sigBusy = false;
+const FX = [['Monke',1.55],['Monster',0.65],['Normal',1]];
+const calls = {};
+function makeVoice(ac, src) {
+  const N = 16384, G = 2048, buf = new Float32Array(N);
+  const node = ac.createScriptProcessor(1024,1,1), out = ac.createMediaStreamDestination();
+  let w = 0, ph = 0;
+  node.onaudioprocess = e => {
+    const i = e.inputBuffer.getChannelData(0), o = e.outputBuffer.getChannelData(0), r = FX[voiceFx][1];
+    for (let n=0;n<i.length;n++) {
+      buf[w] = i[n];
+      if (r===1) o[n] = i[n];
+      else {
+        ph = (ph + (1-r)/G + 1) % 1;
+        let v = 0;
+        for (const k of [0,0.5]) {
+          const q = (ph+k)%1, at = (w - q*G + N) % N, a = at|0, f = at-a;
+          v += (buf[a]*(1-f) + buf[(a+1)%N]*f) * Math.sin(Math.PI*q)**2;
+        }
+        o[n] = v;
+      }
+      w = (w+1) % N;
+    }
+  };
+  src.connect(node); node.connect(out);
+  const mute = ac.createGain(); mute.gain.value = 0; node.connect(mute); mute.connect(ac.destination);
+  return out.stream.getAudioTracks()[0];
+}
+function setVoiceTrack() { for (const id in calls) calls[id].tx?.sender.replaceTrack(voiceTrack); }
+const sigUrl = (path) => `${DB_URL}/rooms/${netRoom}/sig/${path}.json`;
+function hangUp(id) { calls[id].pc.close(); calls[id].audio.srcObject = null; delete calls[id]; }
+function newCall(id) {
+  const pc = new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+  const c = calls[id] = { pc, audio:new Audio(), room:netRoom, born:performance.now() };
+  c.audio.autoplay = true;
+  pc.ontrack = e => { c.audio.srcObject = new MediaStream([e.track]); c.audio.play().catch(()=>{}); };
+  return c;
+}
+async function sendSdp(c, id) {
+  await new Promise(res => {
+    if (c.pc.iceGatheringState==='complete') return res();
+    c.pc.addEventListener('icegatheringstatechange', ()=>{ if (c.pc.iceGatheringState==='complete') res(); });
+    setTimeout(res, 2500);
+  });
+  await fetch(sigUrl(`${id}/${myId}`), {method:'PUT', body:JSON.stringify({type:c.pc.localDescription.type, sdp:c.pc.localDescription.sdp})});
+}
+setInterval(async () => {
+  if (!netRoom || sigBusy || !window.RTCPeerConnection) return;
+  sigBusy = true;
+  try {
+    for (const id in calls) {
+      const c = calls[id], st = c.pc.connectionState;
+      if (c.room!==netRoom || !peers[id] || performance.now()-peers[id].seen>8000 || st==='failed' || (st!=='connected' && performance.now()-c.born>20000)) hangUp(id);
+      else c.audio.muted = peers[id].zone!==activeZone;
+    }
+    for (const id in peers) if (myId<id && !calls[id] && performance.now()-peers[id].seen<3000) {
+      const c = newCall(id);
+      c.tx = c.pc.addTransceiver('audio', {direction:'sendrecv'});
+      await c.tx.sender.replaceTrack(voiceTrack);
+      await c.pc.setLocalDescription(await c.pc.createOffer());
+      await sendSdp(c, id);
+    }
+    const inbox = await (await fetch(sigUrl(myId))).json();
+    for (const id in inbox||{}) {
+      const d = inbox[id];
+      await fetch(sigUrl(`${myId}/${id}`), {method:'DELETE'});
+      if (d.type==='offer') {
+        if (calls[id]) hangUp(id);
+        const c = newCall(id);
+        await c.pc.setRemoteDescription(d);
+        c.tx = c.pc.getTransceivers()[0]; c.tx.direction = 'sendrecv';
+        await c.tx.sender.replaceTrack(voiceTrack);
+        await c.pc.setLocalDescription(await c.pc.createAnswer());
+        await sendSdp(c, id);
+      } else if (calls[id]?.pc.signalingState==='have-local-offer') await calls[id].pc.setRemoteDescription(d);
+    }
+  } catch (e) { console.warn('voice', e); }
+  sigBusy = false;
+}, 1200);
+const fxBtn = Object.assign(document.createElement('button'), {className:'iconBtn', textContent:'Suara: Monke', onclick:()=>{
+  voiceFx = (voiceFx+1) % FX.length; fxBtn.textContent = 'Suara: '+FX[voiceFx][0];
+}});
+document.getElementById('btnRow').append(fxBtn);
+window.__voice = calls;
 
 updateHud();
 requestAnimationFrame(loop);
