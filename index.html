@@ -1,0 +1,2297 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>GILLA VR — Hub, Base, Mines & Backrooms</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%232e9e2b'/><circle cx='11' cy='13' r='3' fill='%23fff'/><circle cx='21' cy='13' r='3' fill='%23fff'/><circle cx='11' cy='13' r='1.6' fill='%23111'/><circle cx='21' cy='13' r='1.6' fill='%23111'/><rect x='10' y='19' width='12' height='5' rx='2' fill='%231a1010'/></svg>">
+<meta name="description" content="Game 3D mirip Gilla VR: monke bertangan 3 jari, monster Skewer/Grinner/Angel, komputer GillaOS, Lobby Hub, The Base, Mining Caves, dan Backrooms.">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{
+  margin:0;width:100%;height:100%;overflow:hidden;
+  background:#14181a;color:#f3f4ef;
+  font-family:'Trebuchet MS','Segoe UI',system-ui,sans-serif;
+  touch-action:none;user-select:none;
+}
+#gl,#hud2d{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud2d{pointer-events:none;z-index:2}
+#vignette{
+  position:fixed;inset:0;pointer-events:none;z-index:3;
+  transition:box-shadow .16s ease, background .14s ease;
+}
+#vignette.danger{box-shadow:inset 0 0 110px 26px rgba(190,18,18,.52)}
+#vignette.monster{box-shadow:inset 0 0 90px 18px rgba(210,35,20,.4)}
+#vignette.flash{background:rgba(255,40,20,.38)}
+#vignette.mineFlash{background:rgba(130,240,255,.2)}
+#vignette.speed{box-shadow:inset 0 0 70px 8px rgba(255,255,255,.16)}
+
+/* Top HUD */
+#topbar{
+  position:fixed;top:10px;left:10px;right:10px;z-index:10;
+  display:flex;align-items:flex-start;justify-content:space-between;gap:8px;
+  pointer-events:none;
+}
+#leftHud{display:flex;flex-direction:column;gap:6px;pointer-events:none;max-width:60vw}
+#statusPill{
+  pointer-events:auto;
+  background:rgba(16,20,24,.85);
+  border:2px solid rgba(255,255,255,.18);
+  backdrop-filter:blur(6px);
+  padding:6px 13px;border-radius:13px;
+  font-size:12px;font-weight:900;letter-spacing:.3px;
+  display:flex;align-items:center;gap:8px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  box-shadow:0 4px 14px rgba(0,0,0,.45);
+}
+#statusPill.danger{background:rgba(115,18,18,.9);border-color:rgba(255,95,70,.75);color:#ffe8e2}
+#statusDot{width:9px;height:9px;border-radius:50%;background:#46e885;box-shadow:0 0 8px #46e885;flex:none}
+#statusPill.danger #statusDot{background:#ff3b28;box-shadow:0 0 10px #ff3b28}
+#subStats{font-size:11px;font-family:'SFMono-Regular',Consolas,monospace;opacity:.88;color:#9deaff}
+#invBar{
+  display:flex;gap:5px;flex-wrap:wrap;pointer-events:none;
+}
+.invTag{
+  background:rgba(12,18,22,.82);border:1.5px solid rgba(255,255,255,.18);
+  padding:3px 8px;border-radius:9px;font-size:11px;font-weight:800;
+  font-family:'SFMono-Regular',Consolas,monospace;color:#f7e28a;
+  box-shadow:0 2px 8px rgba(0,0,0,.35);
+}
+.invTag.ore{color:#d59bff;border-color:rgba(195,120,255,.45)}
+.invTag.lvl{color:#78ffaa;border-color:rgba(90,240,140,.4)}
+.invTag.key{color:#ffd24a;border-color:rgba(255,210,74,.55)}
+
+#btnRow{display:flex;gap:5px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end}
+.iconBtn{
+  appearance:none;border:2px solid rgba(255,255,255,.2);
+  background:rgba(16,20,24,.84);color:#f3f4ef;
+  border-radius:11px;height:34px;min-width:34px;padding:0 9px;
+  font-size:11px;font-weight:900;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:4px;
+  backdrop-filter:blur(6px);box-shadow:0 3px 10px rgba(0,0,0,.38);
+  transition:transform .1s, background .15s;
+}
+.iconBtn:hover{background:rgba(36,44,52,.94)}
+.iconBtn:active{transform:scale(.93)}
+.iconBtn.active{background:#e08c1f;border-color:#ffdc8a;color:#1b0e02}
+.iconBtn.pc{border-color:rgba(90,225,255,.55);color:#9beeff}
+.iconBtn.pc.active{background:#188ba8;color:#fff}
+
+/* Toast banner */
+#toast{
+  position:fixed;top:66px;left:50%;transform:translateX(-50%) scale(.9);
+  z-index:14;pointer-events:none;opacity:0;
+  background:rgba(14,18,22,.92);border:2px solid #f0b51e;
+  color:#fff6dc;padding:7px 18px;border-radius:999px;
+  font-size:13px;font-weight:900;letter-spacing:.5px;text-transform:uppercase;
+  box-shadow:0 6px 20px rgba(0,0,0,.5);
+  transition:opacity .18s, transform .18s;
+  white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;
+}
+#toast.show{opacity:1;transform:translateX(-50%) scale(1)}
+#toast.danger{background:rgba(140,20,16,.94);border-color:#ff8a6b}
+#toast.ok{background:rgba(16,84,48,.94);border-color:#6bffa8}
+
+/* Crosshair */
+#cross{
+  position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;
+  border-radius:50%;background:rgba(255,255,255,.76);
+  box-shadow:0 0 0 1.5px rgba(0,0,0,.55);pointer-events:none;z-index:4;
+}
+
+/* Interact Prompt Badge */
+#interactBtn{
+  position:fixed;bottom:52px;left:50%;transform:translateX(-50%);z-index:11;
+  background:rgba(10,30,36,.92);border:2px solid #4fe3ff;color:#e6fbff;
+  padding:8px 18px;border-radius:14px;font-size:13px;font-weight:900;
+  display:none;pointer-events:auto;cursor:pointer;letter-spacing:.4px;
+  box-shadow:0 6px 20px rgba(0,0,0,.5);
+}
+#interactBtn.show{display:block}
+#interactBtn.mine{border-color:#d47eff;background:rgba(40,14,56,.92);color:#f8e6ff}
+#interactBtn.sell{border-color:#5ef295;background:rgba(12,48,28,.92);color:#e6fff0}
+
+/* Dual Hand Touch Pads */
+.pad{
+  position:fixed;width:96px;height:96px;margin:-48px 0 0 -48px;
+  border:3px solid rgba(255,214,102,.65);border-radius:50%;
+  background:radial-gradient(circle, rgba(255,214,102,.16), rgba(16,22,26,.25));
+  top:78%;pointer-events:none;z-index:6;opacity:.42;
+  transition:opacity .12s, border-color .12s, transform .08s;
+  display:flex;align-items:center;justify-content:center;
+  font-size:10px;font-weight:900;color:rgba(255,244,204,.85);letter-spacing:.5px;
+}
+.pad.grab{opacity:.95;border-color:#ff9436;transform:scale(1.08);background:radial-gradient(circle,rgba(255,140,40,.35),rgba(20,26,30,.35))}
+.pad.stuck{border-color:#5ef0a0;box-shadow:0 0 18px rgba(94,240,160,.65)}
+#padL{left:14%}#padR{left:86%}
+#mobileActs{
+  position:fixed;right:14px;bottom:146px;z-index:9;
+  display:none;flex-direction:column;gap:8px;
+}
+body.touch #mobileActs{display:flex}
+body.touch .pad{opacity:.72}
+body.playing:not(.touch) .pad{opacity:.14}
+.actCircle{
+  width:58px;height:58px;border-radius:50%;
+  border:2.5px solid rgba(255,222,125,.78);
+  background:rgba(16,26,30,.8);color:#fff6dc;
+  font-size:10px;font-weight:900;letter-spacing:.4px;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 14px rgba(0,0,0,.45);cursor:pointer;
+}
+.actCircle.pick{border-color:#d47eff;color:#f4d6ff}
+.actCircle:active{transform:scale(.92);background:#e08c1f}
+
+#hintBar{
+  position:fixed;bottom:10px;left:50%;transform:translateX(-50%);z-index:8;
+  background:rgba(12,16,20,.78);border:1px solid rgba(255,255,255,.14);
+  padding:5px 14px;border-radius:999px;font-size:11px;font-weight:700;
+  color:rgba(240,242,235,.88);pointer-events:none;white-space:nowrap;
+  backdrop-filter:blur(4px);
+}
+body.touch #hintBar{display:none}
+
+/* Overlays: Title + GillaOS Computer */
+.overlay{
+  position:fixed;inset:0;z-index:30;
+  display:flex;align-items:center;justify-content:center;padding:14px;
+  background:radial-gradient(circle at 50% 42%, rgba(12,16,20,.38), rgba(6,8,10,.82));
+  backdrop-filter:blur(3px);
+}
+.overlay.hidden{display:none}
+.panel{
+  width:min(470px,100%);max-height:92vh;overflow-y:auto;
+  background:linear-gradient(170deg, rgba(20,24,28,.97), rgba(12,15,18,.98));
+  border:3px solid #f0b51e;
+  border-radius:20px;padding:18px 20px;
+  box-shadow:0 20px 54px rgba(0,0,0,.68), inset 0 1px 0 rgba(255,255,255,.1);
+}
+.panel.os{
+  border-color:#34d8ff;
+  background:linear-gradient(180deg, #0b161d, #071015);
+  font-family:'SFMono-Regular',Consolas,monospace;
+}
+.logoTitle{
+  margin:0;text-align:center;font-size:32px;font-weight:900;letter-spacing:1.6px;
+  color:#f6c232;text-shadow:0 4px 0 #5b180a, 0 8px 20px rgba(0,0,0,.6);
+}
+.logoSub{
+  text-align:center;font-size:11px;font-weight:800;letter-spacing:1.6px;
+  text-transform:uppercase;color:#6de6ff;margin:4px 0 12px;
+}
+.sectionLabel{
+  font-size:10px;font-weight:900;letter-spacing:1.1px;text-transform:uppercase;
+  color:#9bb0ba;margin:11px 0 5px;display:flex;justify-content:space-between;align-items:center;
+}
+.rowWrap{display:flex;gap:6px;flex-wrap:wrap}
+.chip{
+  flex:1;min-width:70px;padding:7px 9px;border-radius:10px;
+  border:2px solid rgba(255,255,255,.16);
+  background:rgba(255,255,255,.06);color:#edf1f2;
+  font-size:11.5px;font-weight:800;cursor:pointer;text-align:center;
+  transition:all .12s;
+}
+.chip:hover{background:rgba(255,255,255,.12)}
+.chip.active{background:#f0b51e;border-color:#ffe79a;color:#1a0f00;box-shadow:0 3px 0 #7a5204}
+.chip.mon.active{background:#c22525;border-color:#ff9482;color:#fff;box-shadow:0 3px 0 #540b0b}
+.chip.osTab{font-family:inherit;background:#0e2530;border-color:#266980;color:#7ee8ff}
+.chip.osTab.active{background:#23b5d6;border-color:#bdf5ff;color:#041a21;box-shadow:0 2px 0 #0d5466}
+
+.nameInput{
+  width:100%;padding:8px 11px;border-radius:10px;
+  border:2px solid rgba(90,225,255,.4);
+  background:#061015;color:#6dffaa;
+  font-family:'SFMono-Regular',Consolas,monospace;
+  font-size:13px;font-weight:900;letter-spacing:1.4px;text-transform:uppercase;outline:none;
+}
+.swatches{display:flex;gap:6px;flex-wrap:wrap}
+.swatch{
+  width:26px;height:26px;border-radius:50%;cursor:pointer;
+  border:2.5px solid rgba(255,255,255,.25);transition:transform .1s;
+}
+.swatch.active{border-color:#fff;box-shadow:0 0 0 2.5px #f0b51e;transform:scale(1.12)}
+
+.playBtn{
+  width:100%;margin-top:14px;padding:12px 16px;border-radius:13px;border:none;
+  background:linear-gradient(180deg, #f5b925, #d4790f);
+  color:#1c0f00;font-size:16px;font-weight:900;letter-spacing:1px;
+  cursor:pointer;box-shadow:0 4px 0 #6e3904, 0 10px 24px rgba(0,0,0,.45);
+}
+.playBtn:active{transform:translateY(2px);box-shadow:0 2px 0 #6e3904}
+.playBtn.cyan{background:linear-gradient(180deg,#39d8ff,#1490b8);color:#04161c;box-shadow:0 4px 0 #09495e}
+
+.crtBox{
+  margin-top:10px;padding:9px 11px;border-radius:10px;
+  background:#06140c;border:2px solid #2a7846;
+  color:#6dffaa;font-family:'SFMono-Regular',Consolas,monospace;
+  font-size:11px;line-height:1.5;
+}
+.shopRow{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:8px 10px;border-radius:10px;margin-top:6px;
+  background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.12);
+  font-size:11px;
+}
+.shopBtn{
+  border:none;border-radius:8px;padding:6px 10px;font-weight:900;font-size:11px;
+  cursor:pointer;background:#37c96f;color:#052110;font-family:inherit;white-space:nowrap;
+}
+.shopBtn:disabled{background:#2d363b;color:#7e8c94;cursor:default}
+
+.ctrlGrid{
+  margin-top:10px;padding:9px 11px;border-radius:11px;
+  background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.1);
+  font-size:11px;line-height:1.5;color:#cbd6db;
+}
+.ctrlGrid b{color:#ffd86b}
+
+.osPane.hidden{display:none}
+#err{position:fixed;inset:38% 10% auto;z-index:50;text-align:center;background:#2a1210;border:2px solid #ff6b4a;padding:16px;border-radius:14px;display:none}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="hud2d"></canvas>
+<div id="vignette"></div>
+<div id="cross"></div>
+
+<div id="topbar">
+  <div id="leftHud">
+    <div id="statusPill">
+      <span id="statusDot"></span>
+      <span id="statusText">LOBBY HUB</span>
+      <span id="subStats">LVL 1</span>
+    </div>
+    <div id="invBar">
+      <span class="invTag lvl" id="hudBolts">0 BOLTS</span>
+      <span class="invTag ore" id="hudBag">ORE 0/20</span>
+      <span class="invTag key" id="hudKeys" style="display:none"></span>
+    </div>
+  </div>
+  <div id="btnRow">
+    <button class="iconBtn pc" id="btnOS" title="Komputer GillaOS (E)">GillaOS</button>
+    <button class="iconBtn" id="btnTool" title="Pickaxe / Tangan (G)">Tangan</button>
+    <button class="iconBtn" id="btnFlash" title="Senter Headlamp (V)">Senter</button>
+    <button class="iconBtn" id="btnCam" title="Kamera 1P / 3P (F)">1P</button>
+    <button class="iconBtn" id="btnMute" title="Suara (M)">Suara</button>
+    <button class="iconBtn" id="btnHub" title="Kembali ke Hub (R)">Hub</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+<button id="interactBtn"></button>
+
+<div class="pad" id="padL">KIRI</div>
+<div class="pad" id="padR">KANAN</div>
+<div id="mobileActs">
+  <button class="actCircle pick" id="btnSwingMob">TAMBANG</button>
+  <button class="actCircle" id="btnJumpMob">LOMPAT</button>
+</div>
+<div id="hintBar">WASD Lari Tangan · Klik L/R Tepuk/Tambang · Spasi Lompat/Panjat · E Interaksi/GillaOS · G Pickaxe · V Senter · F 1P/3P</div>
+
+<!-- Menu Utama -->
+<div class="overlay" id="menuOverlay">
+  <div class="panel">
+    <h1 class="logoTitle">GILLA VR</h1>
+    <div class="logoSub">Lobby Hub · GillaOS · The Base · Mines · Backrooms</div>
+
+    <div class="sectionLabel"><span>Mulai di Area</span></div>
+    <div class="rowWrap" id="startZoneBtns">
+      <button class="chip active" data-zone="hub">Lobby Hub</button>
+      <button class="chip" data-zone="base">The Base</button>
+      <button class="chip" data-zone="mines">Mines</button>
+      <button class="chip" data-zone="backrooms">Backrooms</button>
+    </div>
+
+    <div class="sectionLabel"><span>Monster Aktif (Referensi Asli)</span></div>
+    <div class="rowWrap" id="monPickBtns">
+      <button class="chip mon active" data-mon="skewer">Skewer</button>
+      <button class="chip mon" data-mon="grinner">Grinner</button>
+      <button class="chip mon" data-mon="angel">Angel</button>
+      <button class="chip mon" data-mon="random">Acak</button>
+    </div>
+
+    <div class="sectionLabel"><span>Nama Monke</span><span id="menuRoomTag">ROOM: GILLA1</span></div>
+    <input class="nameInput" id="nameInput" maxlength="10" value="MONKE" spellcheck="false" autocomplete="off">
+
+    <div class="sectionLabel"><span>Warna Bulu Gilla</span></div>
+    <div class="swatches" id="colorSwatches"></div>
+
+    <button class="playBtn" id="btnPlay">MASUK GILLA VR</button>
+
+    <div class="ctrlGrid">
+      <b>HP / Sentuh:</b> Geser atas = lihat · Pad <b>KIRI/KANAN</b> = gerak & dorong tangan 3 jari · Tombol <b>TAMBANG</b> & <b>LOMPAT</b>.<br>
+      <b>PC:</b> <b>WASD</b> lari tangan · <b>Klik Kiri/Kanan</b> tepuk dinding/tambang kristal · <b>Spasi</b> lompat/panjat · <b>E</b> GillaOS/interaksi · <b>G</b> pickaxe · <b>V</b> senter · <b>F</b> 1P/3P.
+    </div>
+  </div>
+</div>
+
+<!-- GillaOS Computer Terminal -->
+<div class="overlay hidden" id="osOverlay">
+  <div class="panel os">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1e5f73;padding-bottom:8px;margin-bottom:10px">
+      <div>
+        <div style="font-size:18px;font-weight:900;color:#4ce3ff;letter-spacing:1.2px">GILLA OS v1.0</div>
+        <div style="font-size:10px;color:#7fb8c7" id="osSub">TERMINAL HUB · AMAN</div>
+      </div>
+      <div style="text-align:right;font-size:11px;color:#6dffaa" id="osStats">LVL 1 · 0 BOLTS</div>
+    </div>
+
+    <div class="rowWrap" style="margin-bottom:10px">
+      <button class="chip osTab active" data-tab="map">MAP/CODE</button>
+      <button class="chip osTab" data-tab="look">COLOR/HAT</button>
+      <button class="chip osTab" data-tab="shop">BOLT SHOP</button>
+      <button class="chip osTab" data-tab="mon">MONSTER</button>
+    </div>
+
+    <!-- Tab 1: Map & Room Code -->
+    <div class="osPane" id="tab-map">
+      <div class="sectionLabel"><span>Kode Room Private</span></div>
+      <input class="nameInput" id="roomInput" maxlength="8" value="GILLA1" spellcheck="false">
+      <div class="sectionLabel"><span>Teleport Pintu Fasilitas</span></div>
+      <div class="rowWrap">
+        <button class="chip osTab" data-tp="hub">Lobby Hub</button>
+        <button class="chip osTab" data-tp="base">The Base</button>
+        <button class="chip osTab" data-tp="mines">Mines</button>
+        <button class="chip osTab" data-tp="backrooms">Backrooms</button>
+      </div>
+      <div class="crtBox" id="osObjBox">
+        > THE BASE: Cari 2 Fuse (Vending & Rak) + Gold Keycard<br>
+        > MINES: Tambang Amethyst/Gold -> Jual di GILLA-RECYCLE<br>
+        > DEEP MINES: Terbuka di Level 3 (Emerald & Cyan Ore!)
+      </div>
+    </div>
+
+    <!-- Tab 2: Look -->
+    <div class="osPane hidden" id="tab-look">
+      <div class="sectionLabel"><span>Nama Monke</span></div>
+      <input class="nameInput" id="nameInput2" maxlength="10" value="MONKE" spellcheck="false">
+      <div class="sectionLabel"><span>Warna Bulu</span></div>
+      <div class="swatches" id="colorSwatches2"></div>
+      <div class="sectionLabel"><span>Topi & Aksesoris</span></div>
+      <div class="rowWrap" id="hatBtns"></div>
+    </div>
+
+    <!-- Tab 3: Bolt Shop & Recycler -->
+    <div class="osPane hidden" id="tab-shop">
+      <div class="shopRow">
+        <div><b style="color:#78ffaa">Jual Semua Ore (Recycler)</b><div style="opacity:.8" id="shopOreDesc">0 ore di tas</div></div>
+        <button class="shopBtn" id="btnSellOre">JUAL</button>
+      </div>
+      <div class="shopRow">
+        <div><b style="color:#d49eff">Obsidian Pickaxe</b><div style="opacity:.8">Tambang 2x lebih cepat & +50% Bolts</div></div>
+        <button class="shopBtn" id="btnBuyPick">300 BOLTS</button>
+      </div>
+      <div class="shopRow">
+        <div><b style="color:#73e2ff">Tactical Backpack</b><div style="opacity:.8">Kapasitas tas jadi 100 ore</div></div>
+        <button class="shopBtn" id="btnBuyBag">250 BOLTS</button>
+      </div>
+      <div class="shopRow">
+        <div><b style="color:#ffd86b">Beli +1 Level (XP)</b><div style="opacity:.8">Buka Deep Mines di Level 3!</div></div>
+        <button class="shopBtn" id="btnBuyLvl">200 BOLTS</button>
+      </div>
+    </div>
+
+    <!-- Tab 4: Monster Mode -->
+    <div class="osPane hidden" id="tab-mon">
+      <div class="sectionLabel"><span>Pilih Jenis Monster</span></div>
+      <div class="rowWrap" id="osMonBtns">
+        <button class="chip mon" data-mon="skewer">Skewer</button>
+        <button class="chip mon" data-mon="grinner">Grinner</button>
+        <button class="chip mon" data-mon="angel">Angel</button>
+      </div>
+      <div class="sectionLabel"><span>Mode Kamu</span></div>
+      <div class="rowWrap">
+        <button class="chip osTab active" id="btnBeHuman">Jadi Monke</button>
+        <button class="chip mon" id="btnBeMonster">Jadi Monster!</button>
+      </div>
+      <div class="crtBox">
+        > <b>Skewer:</b> Merah gelap, tanduk tulang & tusukan panjang<br>
+        > <b>Grinner:</b> Putih berdarah, senyum gigi tajam & cakar ganda<br>
+        > <b>Angel:</b> Putih berdarah, sayap malaikat besar compang-camping
+      </div>
+    </div>
+
+    <button class="playBtn cyan" id="btnCloseOS">TUTUP GILLA OS</button>
+  </div>
+</div>
+
+<div id="err"></div>
+
+<script>
+(() => {
+'use strict';
+
+// ============================================================
+// 0. WebGL Initialization (100% offline, zero external libs!)
+// ============================================================
+const canvas = document.getElementById('gl');
+const hudCanvas = document.getElementById('hud2d');
+const ctx2d = hudCanvas.getContext('2d');
+const errEl = document.getElementById('err');
+
+const gl = canvas.getContext('webgl', { antialias: true, alpha: false, stencil: true, powerPreference: 'high-performance' })
+        || canvas.getContext('experimental-webgl', { stencil: true });
+if (!gl) {
+  errEl.style.display = 'block';
+  errEl.textContent = 'Browser tidak mendukung WebGL 3D. Buka di Chrome/Safari terbaru.';
+  return;
+}
+
+const isTouch = matchMedia('(pointer:coarse)').matches || ('ontouchstart' in window && navigator.maxTouchPoints > 0);
+if (isTouch) document.body.classList.add('touch');
+
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  const w = Math.max(1, Math.floor(window.innerWidth * dpr));
+  const h = Math.max(1, Math.floor(window.innerHeight * dpr));
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  if (hudCanvas.width !== w || hudCanvas.height !== h) { hudCanvas.width = w; hudCanvas.height = h; }
+  gl.viewport(0, 0, w, h);
+}
+window.addEventListener('resize', resize);
+resize();
+
+// ============================================================
+// 1. Vector & Matrix Math (Column-major OpenGL)
+// ============================================================
+const V = (x=0,y=0,z=0) => ({x,y,z});
+const vAdd = (a,b) => ({x:a.x+b.x, y:a.y+b.y, z:a.z+b.z});
+const vSub = (a,b) => ({x:a.x-b.x, y:a.y-b.y, z:a.z-b.z});
+const vScale = (a,s) => ({x:a.x*s, y:a.y*s, z:a.z*s});
+const vDot = (a,b) => a.x*b.x + a.y*b.y + a.z*b.z;
+const vCross = (a,b) => ({x:a.y*b.z - a.z*b.y, y:a.z*b.x - a.x*b.z, z:a.x*b.y - a.y*b.x});
+const vLen = a => Math.hypot(a.x, a.y, a.z);
+const vNorm = a => { const l = Math.hypot(a.x,a.y,a.z); return l>1e-6 ? {x:a.x/l,y:a.y/l,z:a.z/l} : {x:0,y:1,z:0}; };
+const vDist = (a,b) => Math.hypot(a.x-b.x, a.y-b.y, a.z-b.z);
+const vLerp = (a,b,t) => ({x:a.x+(b.x-a.x)*t, y:a.y+(b.y-a.y)*t, z:a.z+(b.z-a.z)*t});
+const clamp = (v,lo,hi) => v<lo?lo:v>hi?hi:v;
+const turnYaw = (x,y,z,yaw) => { const c=Math.cos(yaw), s=Math.sin(yaw); return {x:x*c+z*s, y, z:-x*s+z*c}; };
+function eulerBasis(rx, ry, rz) {
+  const cx=Math.cos(rx), sx=Math.sin(rx), cy=Math.cos(ry), sy=Math.sin(ry), cz=Math.cos(rz), sz=Math.sin(rz);
+  return {
+    ax:{x:cy*cz+sy*sx*sz, y:cx*sz, z:-sy*cz+cy*sx*sz},
+    ay:{x:-cy*sz+sy*sx*cz, y:cx*cz, z:sy*sz+cy*sx*cz},
+    az:{x:sy*cx, y:-sx, z:cy*cx},
+  };
+}
+const _idBasis = eulerBasis(0,0,0);
+function makeModel(m, px,py,pz, ax,ay,az, sx,sy,sz) {
+  m[0]=ax.x*sx; m[1]=ax.y*sx; m[2]=ax.z*sx; m[3]=0;
+  m[4]=ay.x*sy; m[5]=ay.y*sy; m[6]=ay.z*sy; m[7]=0;
+  m[8]=az.x*sz; m[9]=az.y*sz; m[10]=az.z*sz; m[11]=0;
+  m[12]=px; m[13]=py; m[14]=pz; m[15]=1;
+  return m;
+}
+function mat4Persp(m, fov, aspect, near, far) {
+  const f = 1/Math.tan(fov*0.5), nf = 1/(near-far);
+  m[0]=f/aspect; m[1]=0; m[2]=0; m[3]=0;
+  m[4]=0; m[5]=f; m[6]=0; m[7]=0;
+  m[8]=0; m[9]=0; m[10]=(far+near)*nf; m[11]=-1;
+  m[12]=0; m[13]=0; m[14]=2*far*near*nf; m[15]=0;
+}
+function mat4View(m, pos, yaw, pitch) {
+  const cy=Math.cos(-yaw), sy=Math.sin(-yaw), cx=Math.cos(-pitch), sx=Math.sin(-pitch);
+  const r00=cy, r01=0, r02=sy, r10=sx*sy, r11=cx, r12=-sx*cy, r20=-cx*sy, r21=sx, r22=cx*cy;
+  m[0]=r00; m[1]=r10; m[2]=r20; m[3]=0;
+  m[4]=r01; m[5]=r11; m[6]=r21; m[7]=0;
+  m[8]=r02; m[9]=r12; m[10]=r22; m[11]=0;
+  m[12]=-(r00*pos.x+r01*pos.y+r02*pos.z);
+  m[13]=-(r10*pos.x+r11*pos.y+r12*pos.z);
+  m[14]=-(r20*pos.x+r21*pos.y+r22*pos.z);
+  m[15]=1;
+}
+function projectPoint(p, view, proj, w, h) {
+  const vx=view[0]*p.x+view[4]*p.y+view[8]*p.z+view[12];
+  const vy=view[1]*p.x+view[5]*p.y+view[9]*p.z+view[13];
+  const vz=view[2]*p.x+view[6]*p.y+view[10]*p.z+view[14];
+  const vw=view[3]*p.x+view[7]*p.y+view[11]*p.z+view[15];
+  const cx=proj[0]*vx+proj[4]*vy+proj[8]*vz+proj[12]*vw;
+  const cy=proj[1]*vx+proj[5]*vy+proj[9]*vz+proj[13]*vw;
+  const cw=proj[3]*vx+proj[7]*vy+proj[11]*vz+proj[15]*vw;
+  if (cw <= 0.1) return null;
+  return { x:(cx/cw*0.5+0.5)*w, y:(0.5-cy/cw*0.5)*h, z:cw };
+}
+const hexRGB = h => [((h>>16)&255)/255, ((h>>8)&255)/255, (h&255)/255];
+const hexCSS = h => '#' + (h>>>0).toString(16).padStart(6,'0');
+
+// ============================================================
+// 2. GLSL Shaders (With Real 3D Headlamp Flashlight + Texture Alpha!)
+// ============================================================
+const VS = `
+attribute vec3 aPos;
+attribute vec3 aNorm;
+attribute vec2 aUv;
+uniform mat4 uProj, uView, uModel;
+uniform vec2 uUvScale, uUvOffset;
+varying vec3 vNorm, vWorldPos;
+varying vec2 vUv;
+varying float vDist;
+void main() {
+  vec4 wp = uModel * vec4(aPos, 1.0);
+  vWorldPos = wp.xyz;
+  vNorm = normalize(mat3(uModel) * aNorm);
+  vUv = aUv * uUvScale + uUvOffset;
+  vec4 vp = uView * wp;
+  vDist = -vp.z;
+  gl_Position = uProj * vp;
+}
+`;
+const FS = `
+precision mediump float;
+uniform vec3 uColor, uSunDir, uFogColor, uSkyTint, uGroundTint, uCamPos;
+uniform vec3 uFlashPos, uFlashDir;
+uniform float uFlashOn, uUseTex, uAlpha, uEmissive, uUnlit, uFogNear, uFogFar, uAmbBoost;
+uniform sampler2D uTex;
+varying vec3 vNorm, vWorldPos;
+varying vec2 vUv;
+varying float vDist;
+void main() {
+  vec4 ts = uUseTex > 0.5 ? texture2D(uTex, vUv) : vec4(1.0);
+  vec3 base = uColor * ts.rgb;
+  vec3 col;
+  if (uUnlit > 0.5) {
+    col = base;
+  } else {
+    vec3 n = normalize(vNorm);
+    float hemi = n.y * 0.5 + 0.5;
+    vec3 amb = mix(uGroundTint, uSkyTint, hemi) * uAmbBoost;
+    float diff = max(dot(n, uSunDir), 0.0);
+    vec3 viewDir = normalize(uCamPos - vWorldPos);
+    float rim = pow(1.0 - max(dot(n, viewDir), 0.0), 3.0) * 0.2;
+    vec3 light = amb + vec3(0.95, 0.92, 0.85) * diff * 0.55 + vec3(0.7, 0.85, 1.0) * rim;
+    if (uFlashOn > 0.5) {
+      vec3 toFrag = vWorldPos - uFlashPos;
+      float fd = length(toFrag) + 0.001;
+      float cone = dot(toFrag / fd, uFlashDir);
+      float spot = smoothstep(0.68, 0.94, cone);
+      float att = clamp(1.0 - fd / 34.0, 0.0, 1.0);
+      light += vec3(1.45, 1.38, 1.15) * spot * att * att * (0.45 + 0.55 * max(dot(n, -toFrag/fd), 0.0));
+    }
+    col = base * light + base * uEmissive;
+  }
+  float fogF = clamp((vDist - uFogNear) / (uFogFar - uFogNear), 0.0, 1.0);
+  col = mix(col, uFogColor, fogF * (1.0 - uUnlit * 0.82));
+  gl_FragColor = vec4(col, uAlpha * ts.a);
+}
+`;
+
+function compileShader(type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+const prog = gl.createProgram();
+gl.attachShader(prog, compileShader(gl.VERTEX_SHADER, VS));
+gl.attachShader(prog, compileShader(gl.FRAGMENT_SHADER, FS));
+gl.linkProgram(prog);
+if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+gl.useProgram(prog);
+
+const loc = {};
+['aPos','aNorm','aUv'].forEach(k => { loc[k] = gl.getAttribLocation(prog, k); gl.enableVertexAttribArray(loc[k]); });
+['uProj','uView','uModel','uColor','uTex','uUvScale','uUvOffset','uUseTex','uAlpha','uEmissive','uUnlit',
+ 'uSunDir','uFogColor','uFogNear','uFogFar','uSkyTint','uGroundTint','uCamPos','uFlashPos','uFlashDir','uFlashOn','uAmbBoost']
+  .forEach(k => { loc[k] = gl.getUniformLocation(prog, k); });
+
+gl.enable(gl.DEPTH_TEST);
+gl.enable(gl.CULL_FACE);
+gl.cullFace(gl.BACK);
+gl.enable(gl.BLEND);
+gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+// ============================================================
+// 3. Procedural Gilla VR Textures (Concrete, Blood, Hazard, Ore, Backrooms!)
+// ============================================================
+function mulberry32(a) {
+  return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a^a>>>15,1|a); t = t + Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
+}
+function makeTex(size, fn, nearest=true, clampEdge=false) {
+  const c = document.createElement('canvas'); c.width = size; c.height = size;
+  fn(c.getContext('2d'), size);
+  const t = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, nearest ? gl.NEAREST_MIPMAP_LINEAR : gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, nearest ? gl.NEAREST : gl.LINEAR);
+  const w = clampEdge ? gl.CLAMP_TO_EDGE : gl.REPEAT;
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, w);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, w);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  return t;
+}
+function makeSignTex(title, lines, bg='#111619', accent='#f0b51e', txt='#eef2ec') {
+  return makeTex(256, (g, s) => {
+    g.fillStyle = bg; g.fillRect(0, 0, s, s);
+    g.strokeStyle = accent; g.lineWidth = 10; g.strokeRect(8, 8, s-16, s-16);
+    g.fillStyle = accent; g.textAlign = 'center';
+    g.font = '900 32px monospace';
+    g.fillText(title, s/2, 62);
+    g.fillStyle = txt; g.font = 'bold 20px monospace';
+    lines.forEach((ln, i) => g.fillText(ln, s/2, 114 + i*34));
+  }, false, true);
+}
+
+const TEX = {
+  concrete: makeTex(64, (g,s) => {
+    const r = mulberry32(12);
+    g.fillStyle = '#73777a'; g.fillRect(0,0,s,s);
+    for (let y=0; y<s; y+=2) for (let x=0; x<s; x+=2) {
+      const v = 98 + ((r()*34)|0);
+      g.fillStyle = `rgb(${v},${v+2},${v+4})`; g.fillRect(x,y,2,2);
+    }
+    g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, 31, s, 2); g.fillRect(31, 0, 2, s);
+  }),
+  concreteDark: makeTex(64, (g,s) => {
+    const r = mulberry32(17);
+    g.fillStyle = '#484d52'; g.fillRect(0,0,s,s);
+    for (let y=0; y<s; y+=2) for (let x=0; x<s; x+=2) {
+      const v = 60 + ((r()*26)|0);
+      g.fillStyle = `rgb(${v},${v+3},${v+5})`; g.fillRect(x,y,2,2);
+    }
+    for (let i=0; i<10; i++) { g.fillStyle = 'rgba(20,24,26,.22)'; g.fillRect((r()*s)|0, (r()*s)|0, 6, 4); }
+  }),
+  hazard: makeTex(64, (g,s) => {
+    g.fillStyle = '#141312'; g.fillRect(0,0,s,s);
+    g.fillStyle = '#f0b51e';
+    for (let i=-s; i<s*2; i+=24) {
+      g.beginPath(); g.moveTo(i,0); g.lineTo(i+12,0); g.lineTo(i-20,s); g.lineTo(i-32,s); g.fill();
+    }
+  }),
+  wood: makeTex(64, (g,s) => {
+    const r = mulberry32(31);
+    g.fillStyle = '#6f4b2b'; g.fillRect(0,0,s,s);
+    for (let py=0; py<s; py+=16) {
+      g.fillStyle = py%32===0 ? '#78512f' : '#654225'; g.fillRect(0,py,s,15);
+      for (let i=0; i<12; i++) { g.fillStyle = 'rgba(0,0,0,.16)'; g.fillRect(0, py+((r()*14)|0), s, 1); }
+      g.fillStyle = '#2d1c0e'; g.fillRect(0,py+15,s,1);
+    }
+  }),
+  caveRock: makeTex(64, (g,s) => {
+    const r = mulberry32(43);
+    g.fillStyle = '#2a2d36'; g.fillRect(0,0,s,s);
+    for (let y=0; y<s; y+=4) for (let x=0; x<s; x+=4) {
+      const n = r();
+      g.fillStyle = n<0.3?'#1d2028':n<0.65?'#2c303a':n<0.9?'#393f4c':'#485060';
+      g.fillRect(x,y,4,4);
+    }
+  }),
+  wallpaper: makeTex(64, (g,s) => {
+    const r = mulberry32(59);
+    g.fillStyle = '#c4b663'; g.fillRect(0,0,s,s);
+    for (let x=0; x<s; x+=8) {
+      g.fillStyle = x%16===0 ? '#b9aa57' : '#ccc06e'; g.fillRect(x,0,4,s);
+    }
+    for (let i=0; i<40; i++) {
+      g.fillStyle = r()<0.5 ? 'rgba(90,74,26,.16)' : 'rgba(255,245,190,.12)';
+      g.fillRect((r()*s)|0, (r()*s)|0, 3, 6);
+    }
+    g.fillStyle = 'rgba(65,54,18,.28)'; g.fillRect(0, s-6, s, 6);
+  }),
+  carpet: makeTex(64, (g,s) => {
+    const r = mulberry32(71);
+    g.fillStyle = '#a39148'; g.fillRect(0,0,s,s);
+    for (let y=0; y<s; y+=2) for (let x=0; x<s; x+=2) {
+      const v = r();
+      g.fillStyle = v<0.35?'#8c7b38':v<0.75?'#a59348':'#b3a153';
+      g.fillRect(x,y,2,2);
+    }
+  }),
+  fur: makeTex(64, (g,s) => {
+    const r = mulberry32(83);
+    g.fillStyle = '#f2f2f2'; g.fillRect(0,0,s,s);
+    for (let y=0; y<s; y+=2) for (let x=0; x<s; x+=2) {
+      const v = 200 + ((r()*54)|0);
+      g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x,y,2,4);
+    }
+  }),
+  skewerFur: makeTex(64, (g,s) => {
+    const r = mulberry32(101);
+    g.fillStyle = '#6e1012'; g.fillRect(0,0,s,s);
+    for (let y=0; y<s; y+=2) for (let x=0; x<s; x+=2) {
+      const n = r();
+      g.fillStyle = n<0.25?'#3d0608':n<0.7?'#6b1114':'#8c1a1d';
+      g.fillRect(x,y,2,4);
+    }
+  }),
+  bloodWhite: makeTex(64, (g,s) => {
+    const r = mulberry32(127);
+    g.fillStyle = '#cdd1cf'; g.fillRect(0,0,s,s);
+    for (let y=0; y<s; y+=2) for (let x=0; x<s; x+=2) {
+      const v = 185 + ((r()*38)|0);
+      g.fillStyle = `rgb(${v},${v+2},${v})`; g.fillRect(x,y,2,3);
+    }
+    // dark crimson horror splatters matching Grinner & Angel references!
+    for (let i=0; i<26; i++) {
+      g.fillStyle = r()<0.5 ? '#5c0c10' : '#85161a';
+      const w = 2 + ((r()*7)|0), h = 2 + ((r()*8)|0);
+      g.fillRect((r()*s)|0, (r()*s)|0, w, h);
+    }
+  }),
+  crystal: makeTex(64, (g,s) => {
+    g.fillStyle = '#d9d9ff'; g.fillRect(0,0,s,s);
+    g.fillStyle = 'rgba(255,255,255,.55)';
+    g.beginPath(); g.moveTo(0,0); g.lineTo(36,0); g.lineTo(0,48); g.fill();
+    g.fillStyle = 'rgba(0,0,0,.22)';
+    g.beginPath(); g.moveTo(s,s); g.lineTo(24,s); g.lineTo(s,18); g.fill();
+  }),
+  gillaOS: makeTex(256, (g,s) => {
+    g.fillStyle = '#07171f'; g.fillRect(0,0,s,s);
+    g.strokeStyle = '#34d8ff'; g.lineWidth = 8; g.strokeRect(8,8,s-16,s-16);
+    g.fillStyle = '#3fe0ff'; g.font = 'bold 28px monospace'; g.fillText('GILLA OS', 58, 52);
+    g.fillStyle = '#6dffaa'; g.font = 'bold 16px monospace';
+    g.fillText('[CODE]  [COLOR]', 34, 96);
+    g.fillText('[SHOP]  [MONSTER]', 34, 126);
+    g.fillStyle = '#ffd24a'; g.font = '15px monospace';
+    g.fillText('ROOM: GILLA1', 34, 166);
+    g.fillStyle = '#ff6b52';
+    g.fillText('> TEKAN [E] BUKA', 34, 210);
+  }, false, true),
+  recycler: makeTex(256, (g,s) => {
+    g.fillStyle = '#0a2414'; g.fillRect(0,0,s,s);
+    g.strokeStyle = '#4ef088'; g.lineWidth = 8; g.strokeRect(8,8,s-16,s-16);
+    g.fillStyle = '#6dffaa'; g.textAlign = 'center';
+    g.font = '900 28px monospace'; g.fillText('GILLA-RECYCLE', s/2, 64);
+    g.fillStyle = '#ffe17a'; g.font = 'bold 20px monospace';
+    g.fillText('JUAL ORE -> BOLTS', s/2, 120);
+    g.fillStyle = '#7ee8ff'; g.fillText('SHOP & LEVEL UP', s/2, 158);
+    g.fillStyle = '#ffffff'; g.fillText('TEKAN [E]', s/2, 210);
+  }, false, true),
+  mirror: makeTex(64, (g,s) => {
+    const grd = g.createLinearGradient(0,0,s,s);
+    grd.addColorStop(0,'#9dd2df'); grd.addColorStop(0.5,'#64a0b2'); grd.addColorStop(1,'#497f8f');
+    g.fillStyle = grd; g.fillRect(0,0,s,s);
+    g.fillStyle = 'rgba(255,255,255,.22)';
+    g.beginPath(); g.moveTo(8,0); g.lineTo(24,0); g.lineTo(0,24); g.lineTo(0,8); g.fill();
+  }, false, true),
+  shadow: makeTex(64, (g,s) => {
+    const grd = g.createRadialGradient(s/2,s/2,2,s/2,s/2,s/2);
+    grd.addColorStop(0,'rgba(0,0,0,.62)');
+    grd.addColorStop(0.65,'rgba(0,0,0,.28)');
+    grd.addColorStop(1,'rgba(0,0,0,0)');
+    g.fillStyle = grd; g.fillRect(0,0,s,s);
+  }, false, true),
+  partyHat: makeTex(64, (g,s) => {
+    g.fillStyle = '#ff5470'; g.fillRect(0,0,s,s);
+    ['#ffcb47','#33d1ff','#7ef266','#ff66aa'].forEach((c,i)=>{ g.fillStyle=c; g.fillRect(0,i*16,s,8); });
+  }),
+  signMain: makeSignTex('GILLA VR', ['LOBBY HUB · AMAN', 'PILIH PINTU:', 'BASE | MINES | BACKROOMS'], '#10161a', '#f0b51e'),
+  signBase: makeSignTex('THE BASE', ['CARI 2 FUSE + KEYCARD', 'AWAS MONSTER!'], '#1b1111', '#ff5242'),
+  signMines: makeSignTex('MINES / CAVES', ['TAMBANG KRISTAL', 'JUAL -> BOLTS & LVL'], '#0f1622', '#b97aff'),
+  signBack: makeSignTex('BACKROOMS', ['UNDER THE BASE', 'LORONG KUNING'], '#24200c', '#ffd63a'),
+  signDeep: makeSignTex('DEEP MINES', ['BUTUH LEVEL 3', 'EMERALD & CYAN ORE'], '#0b1c26', '#33e0ff'),
+  signReturn: makeSignTex('KE LOBBY HUB', ['PINTU KELUAR AMAN', 'TEKAN [E] / MASUK'], '#0d2216', '#56f095'),
+};
+
+// ============================================================
+// 4. Geometry Builders
+// ============================================================
+function createMesh(verts, norms, uvs, indices) {
+  const mk = (t, arr, isIdx) => { const b = gl.createBuffer(); gl.bindBuffer(t, b); gl.bufferData(t, isIdx?new Uint16Array(arr):new Float32Array(arr), gl.STATIC_DRAW); return b; };
+  return { vb:mk(gl.ARRAY_BUFFER,verts), nb:mk(gl.ARRAY_BUFFER,norms), ub:mk(gl.ARRAY_BUFFER,uvs), ib:mk(gl.ELEMENT_ARRAY_BUFFER,indices,true), count:indices.length };
+}
+function makeBox() {
+  const p=[],n=[],u=[],ix=[];
+  const faces = [
+    [[0,0,1],[[-.5,-.5,.5],[.5,-.5,.5],[.5,.5,.5],[-.5,.5,.5]]],
+    [[0,0,-1],[[.5,-.5,-.5],[-.5,-.5,-.5],[-.5,.5,-.5],[.5,.5,-.5]]],
+    [[1,0,0],[[.5,-.5,.5],[.5,-.5,-.5],[.5,.5,-.5],[.5,.5,.5]]],
+    [[-1,0,0],[[-.5,-.5,-.5],[-.5,-.5,.5],[-.5,.5,.5],[-.5,.5,-.5]]],
+    [[0,1,0],[[-.5,.5,.5],[.5,.5,.5],[.5,.5,-.5],[-.5,.5,-.5]]],
+    [[0,-1,0],[[-.5,-.5,-.5],[.5,-.5,-.5],[.5,-.5,.5],[-.5,-.5,.5]]],
+  ];
+  faces.forEach((f,fi)=>{ const o=fi*4, uv=[[0,0],[1,0],[1,1],[0,1]]; for(let i=0;i<4;i++){p.push(...f[1][i]);n.push(...f[0]);u.push(...uv[i]);} ix.push(o,o+1,o+2,o,o+2,o+3); });
+  return createMesh(p,n,u,ix);
+}
+function makeSphere(lat=8, lon=12) {
+  const p=[],n=[],u=[],ix=[];
+  for(let i=0;i<=lat;i++){ const v=i/lat,th=v*Math.PI,st=Math.sin(th),ct=Math.cos(th);
+    for(let j=0;j<=lon;j++){ const uu=j/lon,ph=uu*Math.PI*2,x=Math.cos(ph)*st,y=ct,z=Math.sin(ph)*st; p.push(x*.5,y*.5,z*.5); n.push(x,y,z); u.push(uu,1-v); } }
+  for(let i=0;i<lat;i++) for(let j=0;j<lon;j++){ const a=i*(lon+1)+j,b=a+lon+1; ix.push(a,a+1,b,a+1,b+1,b); }
+  return createMesh(p,n,u,ix);
+}
+function makeCylinder(rTop=.5, rBot=.5, seg=10) {
+  const p=[],n=[],u=[],ix=[], slope=rBot-rTop;
+  for(let i=0;i<=seg;i++){ const uu=i/seg,a=uu*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a),nl=Math.hypot(ca,slope,sa)||1;
+    p.push(ca*rBot,-.5,sa*rBot); n.push(ca/nl,slope/nl,sa/nl); u.push(uu,0);
+    p.push(ca*rTop,.5,sa*rTop); n.push(ca/nl,slope/nl,sa/nl); u.push(uu,1); }
+  for(let i=0;i<seg;i++){ const a=i*2; ix.push(a,a+2,a+1,a+1,a+2,a+3); }
+  if(rTop>0.001){ const tc=p.length/3; p.push(0,.5,0); n.push(0,1,0); u.push(.5,.5);
+    for(let i=0;i<=seg;i++){ const a=i/seg*Math.PI*2; p.push(Math.cos(a)*rTop,.5,Math.sin(a)*rTop); n.push(0,1,0); u.push(.5,.5); }
+    for(let i=0;i<seg;i++) ix.push(tc,tc+i+2,tc+i+1); }
+  if(rBot>0.001){ const bc=p.length/3; p.push(0,-.5,0); n.push(0,-1,0); u.push(.5,.5);
+    for(let i=0;i<=seg;i++){ const a=i/seg*Math.PI*2; p.push(Math.cos(a)*rBot,-.5,Math.sin(a)*rBot); n.push(0,-1,0); u.push(.5,.5); }
+    for(let i=0;i<seg;i++) ix.push(bc,bc+i+1,bc+i+2); }
+  return createMesh(p,n,u,ix);
+}
+const makeQuad = () => createMesh([-.5,0,.5,.5,0,.5,.5,0,-.5,-.5,0,-.5],[0,1,0,0,1,0,0,1,0,0,1,0],[0,0,1,0,1,1,0,1],[0,1,2,0,2,3]);
+
+const GEO = {
+  box: makeBox(),
+  sphere: makeSphere(8,12),
+  sphereLo: makeSphere(6,9),
+  cyl: makeCylinder(.5,.5,10),
+  armUpper: makeCylinder(.42,.52,8),
+  armFore: makeCylinder(.38,.48,8),
+  cone: makeCylinder(0,.5,8),
+  crystal: makeCylinder(.08,.55,5),
+  quad: makeQuad(),
+};
+
+let boundGeo = null;
+const _m = new Float32Array(16);
+function bindGeo(g) {
+  if (boundGeo === g) return;
+  boundGeo = g;
+  gl.bindBuffer(gl.ARRAY_BUFFER, g.vb); gl.vertexAttribPointer(loc.aPos,3,gl.FLOAT,false,0,0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, g.nb); gl.vertexAttribPointer(loc.aNorm,3,gl.FLOAT,false,0,0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, g.ub); gl.vertexAttribPointer(loc.aUv,2,gl.FLOAT,false,0,0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.ib);
+}
+function drawMesh(geo, px,py,pz, ax,ay,az, sx,sy,sz, color, tex=null, uvSx=1,uvSy=1, uvOx=0,uvOy=0, emissive=0, alpha=1, unlit=0) {
+  bindGeo(geo);
+  makeModel(_m, px,py,pz, ax,ay,az, sx,sy,sz);
+  gl.uniformMatrix4fv(loc.uModel, false, _m);
+  const c = typeof color === 'number' ? hexRGB(color) : color;
+  gl.uniform3f(loc.uColor, c[0],c[1],c[2]);
+  if (tex) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(loc.uTex,0); gl.uniform1f(loc.uUseTex,1); }
+  else gl.uniform1f(loc.uUseTex,0);
+  gl.uniform2f(loc.uUvScale, uvSx, uvSy);
+  gl.uniform2f(loc.uUvOffset, uvOx, uvOy);
+  gl.uniform1f(loc.uEmissive, emissive);
+  gl.uniform1f(loc.uAlpha, alpha);
+  gl.uniform1f(loc.uUnlit, unlit);
+  gl.drawElements(gl.TRIANGLES, geo.count, gl.UNSIGNED_SHORT, 0);
+}
+function drawSegment(geo, a, b, rad, color, tex, uvOx=0, uvOy=0, emissive=0) {
+  const dx=b.x-a.x, dy=b.y-a.y, dz=b.z-a.z, len=Math.hypot(dx,dy,dz)||.01;
+  const uy = {x:dx/len,y:dy/len,z:dz/len};
+  const ref = Math.abs(uy.y)>.9 ? {x:1,y:0,z:0} : {x:0,y:1,z:0};
+  const ux = vNorm(vCross(ref, uy)), uz = vCross(ux, uy);
+  drawMesh(geo, (a.x+b.x)*.5,(a.y+b.y)*.5,(a.z+b.z)*.5, ux,uy,uz, rad*2,len,rad*2, color,tex,1,1.3,uvOx,uvOy,emissive,1,0);
+}
+
+// ============================================================
+// 5. Web Audio SFX (Slaps, Mining Pickaxe Clink, Horror Heartbeat, Scream!)
+// ============================================================
+let audioCtx=null, noiseBuf=null, muted=false, lastSlapAt=0, lastBeatAt=0;
+function ensureAudio() {
+  if (audioCtx) { if (audioCtx.state==='suspended') audioCtx.resume().catch(()=>{}); return; }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  audioCtx = new AC();
+  noiseBuf = audioCtx.createBuffer(1, audioCtx.sampleRate*0.5, audioCtx.sampleRate);
+  const d = noiseBuf.getChannelData(0);
+  for (let i=0; i<d.length; i++) d[i] = Math.random()*2 - 1;
+}
+function playSlap(matType='stone', str=1) {
+  if (muted || !audioCtx || audioCtx.state!=='running') return;
+  const now = audioCtx.currentTime;
+  if (now - lastSlapAt < 0.05) return;
+  lastSlapAt = now;
+  const vol = clamp(0.1+str*0.16, 0.06, 0.28);
+  const pitch = { stone:280, wood:195, metal:420, carpet:95, cave:240 }[matType] || 180;
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = matType==='metal'?'triangle':'sine';
+  o.frequency.setValueAtTime(pitch*(0.9+Math.random()*0.2), now);
+  o.frequency.exponentialRampToValueAtTime(pitch*0.35, now+0.08);
+  g.gain.setValueAtTime(vol, now); g.gain.exponentialRampToValueAtTime(0.001, now+0.09);
+  o.connect(g); g.connect(audioCtx.destination); o.start(now); o.stop(now+0.1);
+}
+function playPickaxeHit(isBreak=false) {
+  if (muted || !audioCtx || audioCtx.state!=='running') return;
+  const now = audioCtx.currentTime;
+  const freqs = isBreak ? [680, 920, 1280] : [540 + Math.random()*140];
+  freqs.forEach((f,i)=>{
+    const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(f, now+i*0.04);
+    o.frequency.exponentialRampToValueAtTime(f*(isBreak?1.3:0.55), now+i*0.04+0.14);
+    g.gain.setValueAtTime(isBreak?0.18:0.15, now+i*0.04);
+    g.gain.exponentialRampToValueAtTime(0.001, now+i*0.04+0.18);
+    o.connect(g); g.connect(audioCtx.destination); o.start(now+i*0.04); o.stop(now+i*0.04+0.2);
+  });
+}
+function playSellChime() {
+  if (muted || !audioCtx || audioCtx.state!=='running') return;
+  const now = audioCtx.currentTime;
+  [523, 659, 784, 1046].forEach((f,i)=>{
+    const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.type='triangle'; o.frequency.value=f;
+    g.gain.setValueAtTime(0.14, now+i*0.07); g.gain.exponentialRampToValueAtTime(0.001, now+i*0.07+0.25);
+    o.connect(g); g.connect(audioCtx.destination); o.start(now+i*0.07); o.stop(now+i*0.07+0.28);
+  });
+}
+function playHeartbeat(rate=1) {
+  if (muted || !audioCtx || audioCtx.state!=='running') return;
+  const now = audioCtx.currentTime;
+  if (now - lastBeatAt < clamp(0.85/rate, 0.28, 0.9)) return;
+  lastBeatAt = now;
+  [0, 0.14].forEach((off, idx)=>{
+    const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.type='sine'; o.frequency.setValueAtTime(idx?62:78, now+off);
+    o.frequency.exponentialRampToValueAtTime(36, now+off+0.11);
+    g.gain.setValueAtTime(idx?0.14:0.2, now+off); g.gain.exponentialRampToValueAtTime(0.001, now+off+0.13);
+    o.connect(g); g.connect(audioCtx.destination); o.start(now+off); o.stop(now+off+0.14);
+  });
+}
+function playHorrorSting() {
+  if (muted || !audioCtx || audioCtx.state!=='running') return;
+  const now = audioCtx.currentTime;
+  [180, 142, 96].forEach((f,i)=>{
+    const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.type='sawtooth'; o.frequency.setValueAtTime(f, now); o.frequency.exponentialRampToValueAtTime(f*0.45, now+0.45);
+    g.gain.setValueAtTime(0.13, now); g.gain.exponentialRampToValueAtTime(0.001, now+0.48);
+    o.connect(g); g.connect(audioCtx.destination); o.start(now); o.stop(now+0.5);
+  });
+}
+function playClick() {
+  if (muted || !audioCtx || audioCtx.state!=='running') return;
+  const now=audioCtx.currentTime, o=audioCtx.createOscillator(), g=audioCtx.createGain();
+  o.type='square'; o.frequency.value=560; g.gain.setValueAtTime(0.05,now); g.gain.exponentialRampToValueAtTime(0.001,now+0.04);
+  o.connect(g); g.connect(audioCtx.destination); o.start(now); o.stop(now+0.045);
+}
+
+// ============================================================
+// 6. Player Customization, Progression & State
+// ============================================================
+const FUR_COLORS = [
+  { name:'Gilla Hijau', hex:0x38a832 },
+  { name:'Biru', hex:0x2878f0 },
+  { name:'Merah', hex:0xc92c2c },
+  { name:'Kuning', hex:0xe8be25 },
+  { name:'Putih', hex:0xdce2e0 },
+  { name:'Ungu', hex:0x824be0 },
+  { name:'Pink', hex:0xe8589a },
+  { name:'Cyan', hex:0x24c7d6 },
+  { name:'Cokelat', hex:0x573a24 },
+  { name:'Hitam', hex:0x222428 },
+];
+const HATS = [
+  { id:'none', label:'Polos' },
+  { id:'party', label:'Topi Pesta' },
+  { id:'tophat', label:'Top Hat' },
+  { id:'crown', label:'Mahkota' },
+  { id:'shades', label:'Kacamata' },
+  { id:'sprout', label:'Daun' },
+  { id:'miner', label:'Helm Tambang' },
+];
+const cfg = {
+  name: localStorage.getItem('gv_name') || 'MONKE',
+  color: Number(localStorage.getItem('gv_color')) || 0x38a832,
+  hat: localStorage.getItem('gv_hat') || 'none',
+  room: localStorage.getItem('gv_room') || 'GILLA1',
+  bolts: Number(localStorage.getItem('gv_bolts')) || 0,
+  level: Number(localStorage.getItem('gv_level')) || 1,
+  pickTier: Number(localStorage.getItem('gv_pick')) || 1, // 1=Starter, 2=Obsidian
+  bagCap: Number(localStorage.getItem('gv_bagcap')) || 20,
+};
+function saveCfg() {
+  localStorage.setItem('gv_name', cfg.name);
+  localStorage.setItem('gv_color', String(cfg.color));
+  localStorage.setItem('gv_hat', cfg.hat);
+  localStorage.setItem('gv_room', cfg.room);
+  localStorage.setItem('gv_bolts', String(cfg.bolts));
+  localStorage.setItem('gv_level', String(cfg.level));
+  localStorage.setItem('gv_pick', String(cfg.pickTier));
+  localStorage.setItem('gv_bagcap', String(cfg.bagCap));
+}
+
+let activeZone = 'hub'; // hub | base | mines | backrooms
+let startZonePref = 'hub';
+let monPref = 'skewer'; // skewer | grinner | angel | random
+let activeMonKind = 'skewer';
+let playerIsMonster = false;
+let equipPickaxe = false;
+let flashlightOn = true;
+let thirdPerson = false;
+let gameStarted = false;
+let osOpen = false;
+let fuses = 0, hasKeycard = false, baseDoorOpen = false, backDoorOpen = false, deepGateOpen = false;
+const bag = { amethyst:0, gold:0, emerald:0, cyan:0 };
+const bagTotal = () => bag.amethyst + bag.gold + bag.emerald + bag.cyan;
+const bagValue = () => {
+  const mult = cfg.pickTier > 1 ? 1.5 : 1;
+  return Math.round((bag.amethyst*60 + bag.gold*100 + bag.emerald*220 + bag.cyan*320) * mult);
+};
+
+// ============================================================
+// 7. World Builder: Connected Gilla VR Facility!
+// ============================================================
+const solids = [];       // collision + render
+const deco = [];         // render only
+const interactables = []; // E-prompt zones / pickups / doors
+const oreNodes = [];     // mineable crystal veins in Mines
+const zoneBulbs = [];    // hanging Backrooms colored bulbs
+
+function addSolid(x,y,z, sx,sy,sz, color, tex=TEX.concrete, matType='stone', uvSx=1, uvSy=1, rx=0,ry=0,rz=0, emissive=0, tag='') {
+  const b = eulerBasis(rx,ry,rz);
+  const o = { x,y,z, sx,sy,sz, hx:sx*.5,hy:sy*.5,hz:sz*.5, ax:b.ax,ay:b.ay,az:b.az, color,tex,matType,uvSx,uvSy,emissive,tag,active:true };
+  solids.push(o);
+  return o;
+}
+function addDeco(geo, x,y,z, sx,sy,sz, color, tex=null, uvSx=1,uvSy=1, rx=0,ry=0,rz=0, emissive=0, alpha=1, unlit=0) {
+  const b = eulerBasis(rx,ry,rz);
+  const o = { geo,x,y,z,sx,sy,sz,ax:b.ax,ay:b.ay,az:b.az,color,tex,uvSx,uvSy,emissive,alpha,unlit };
+  deco.push(o);
+  return o;
+}
+function addHazardArch(x,y,z, rotY, w=5.6, h=7.2) {
+  const r = turnYaw(1,0,0,rotY), f = turnYaw(0,0,1,rotY);
+  const put = (ox,oy,oz,sx,sy,sz,col,tex) => addDeco(GEO.box, x+r.x*ox+f.x*oz, y+oy, z+r.z*ox+f.z*oz, sx,sy,sz, col,tex,1,1,0,rotY,0,0,1,0);
+  put(0, h+0.4, 0, w+1.6, 0.9, 0.9, 0xffffff, TEX.hazard);
+  put(-w/2-0.4, h/2, 0, 0.8, h, 0.9, 0xffffff, TEX.hazard);
+  put( w/2+0.4, h/2, 0, 0.8, h, 0.9, 0xffffff, TEX.hazard);
+  // dark doorway portal backdrop
+  addDeco(GEO.box, x+f.x*-0.15, y+h/2, z+f.z*-0.15, w, h, 0.16, 0x050608, null, 1,1,0,rotY,0,0,1,1);
+}
+
+// ---------- ZONE 0: LOBBY HUB (0,0,0) ----------
+const MIRROR_X = -18.3, MIRROR_Y = 3.2, MIRROR_Z = 6.0, MIRROR_H = 4.2, MIRROR_W = 5.0;
+// Floor, Ceiling, Walls
+addSolid(0, -1, 0, 38, 2, 32, 0x8b9094, TEX.concrete, 'stone', 9, 8);
+addSolid(0, 12.5, 0, 38, 1, 32, 0x2a2e33, TEX.concreteDark, 'stone', 8, 7);
+addSolid(-19, 6, 0, 1, 12, 32, 0x868c90, TEX.concrete, 'stone', 8, 3);
+addSolid( 19, 6, 0, 1, 12, 32, 0x868c90, TEX.concrete, 'stone', 8, 3);
+addSolid(0, 6, -16, 38, 12, 1, 0x8e9498, TEX.concrete, 'stone', 9, 3);
+addSolid(0, 6,  16, 38, 12, 1, 0x8e9498, TEX.concrete, 'stone', 9, 3);
+// Ceiling beams & bright overhead fluorescent lights
+for (let x=-14; x<=14; x+=7) addDeco(GEO.box, x, 11.7, 0, 0.7, 0.7, 31, 0x1c1f24);
+for (const x of [-10,0,10]) for (const z of [-7,5]) addDeco(GEO.box, x, 11.85, z, 3.8, 0.16, 0.9, 0xf6fff6, null,1,1,0,0,0,0.9,1,1);
+// Wall Sign Boards
+addDeco(GEO.box, -2.5, 7.6, -15.35, 11, 5.2, 0.2, 0xffffff, TEX.signMain, 1,1,0,0,0,0.28,1,1);
+addDeco(GEO.box, -18.35, 8.2, -4, 0.2, 2.8, 5.4, 0xffffff, TEX.signBase, 1,1,0,0,0,0.25,1,1);
+addDeco(GEO.box,  10.5, 8.2, -15.35, 5.4, 2.8, 0.2, 0xffffff, TEX.signMines, 1,1,0,0,0,0.25,1,1);
+addDeco(GEO.box,  18.35, 8.2, -4, 0.2, 2.8, 5.4, 0xffffff, TEX.signBack, 1,1,0,0,0,0.25,1,1);
+// 3 Hazard Archway Doors in Hub!
+addHazardArch(-18.1, 0, -4, Math.PI/2, 4.8, 6.2);  // West -> THE BASE
+addHazardArch( 10.5, 0, -15.1, 0, 4.8, 6.2);       // North-East -> MINES
+addHazardArch( 18.1, 0, -4, -Math.PI/2, 4.8, 6.2); // East -> BACKROOMS
+// Practice climbing pillars inside Hub for testing hand-movement!
+addSolid(-11, 1.2, 1.5, 3.2, 2.4, 3.2, 0xa8adb0, TEX.concrete, 'stone', 1,1);
+addSolid(-11, 2.4, -1.8, 3.2, 4.8, 3.2, 0x9aa0a4, TEX.concrete, 'stone', 1,1.5);
+// GillaOS Computer Desk & glowing Monitor!
+addSolid(-5.5, 1.0, -9.8, 4.2, 2.0, 2.2, 0x4b5156, TEX.concreteDark, 'metal', 1,1);
+addDeco(GEO.box, -5.5, 3.1, -9.8, 3.0, 2.2, 1.0, 0x1d2226);
+addDeco(GEO.box, -5.5, 3.1, -9.25, 2.7, 1.9, 0.08, 0xffffff, TEX.gillaOS, 1,1,0,0,0,0.75,1,1);
+// Bolt Shop / Pickaxe Crate
+addSolid(4.5, 1.0, -9.8, 2.8, 2.0, 2.4, 0x5c4128, TEX.wood, 'wood', 1,1);
+addDeco(GEO.box, 4.5, 3.0, -9.8, 2.4, 1.6, 0.14, 0xffffff, TEX.recycler, 1,1,0,0,0,0.55,1,1);
+// Hub Stencil Mirror Frame (West-South wall)
+addDeco(GEO.box, MIRROR_X+0.04, MIRROR_Y+MIRROR_H/2+0.18, MIRROR_Z, 0.25, 0.36, MIRROR_W+0.72, 0x262a2e);
+addDeco(GEO.box, MIRROR_X+0.04, MIRROR_Y-MIRROR_H/2-0.18, MIRROR_Z, 0.25, 0.36, MIRROR_W+0.72, 0x262a2e);
+addDeco(GEO.box, MIRROR_X+0.04, MIRROR_Y, MIRROR_Z-MIRROR_W/2-0.18, 0.25, MIRROR_H, 0.36, 0x262a2e);
+addDeco(GEO.box, MIRROR_X+0.04, MIRROR_Y, MIRROR_Z+MIRROR_W/2+0.18, 0.25, MIRROR_H, 0.36, 0x262a2e);
+// Monster Preview Podiums (Skewer / Grinner / Angel live statues!)
+const PODIUMS = [
+  { kind:'skewer', x: 10.5, z: 9.5, col:0x5e1818 },
+  { kind:'grinner', x: 14.0, z: 6.5, col:0x4a4d50 },
+  { kind:'angel', x: 14.0, z: 11.8, col:0x606568 },
+];
+PODIUMS.forEach(p => addSolid(p.x, 0.45, p.z, 2.3, 0.9, 2.3, p.col, TEX.concreteDark, 'metal', 1,1));
+
+// Hub Interactables
+interactables.push(
+  { x:-5.5, y:2.0, z:-8.2, r:4.0, label:'Buka Komputer GillaOS [E]', cls:'', act:()=>openOS('map') },
+  { x: 4.5, y:2.0, z:-8.2, r:3.6, label:'Buka Bolt Shop / Jual Ore [E]', cls:'sell', act:()=>openOS('shop') },
+  { x:-16.8, y:2.0, z:-4, r:3.2, label:'Masuk THE BASE [E]', cls:'', act:()=>teleport('base') },
+  { x: 10.5, y:2.0, z:-13.6, r:3.2, label:'Masuk MINES / CAVES [E]', cls:'mine', act:()=>teleport('mines') },
+  { x: 16.8, y:2.0, z:-4, r:3.2, label:'Masuk BACKROOMS [E]', cls:'', act:()=>teleport('backrooms') },
+);
+
+// ---------- ZONE 1: THE BASE (180,0,0) ----------
+const BX = 180;
+addSolid(BX, -1, 0, 64, 2, 64, 0x5c6064, TEX.concreteDark, 'stone', 14, 14);
+addSolid(BX, 11.5, 0, 64, 1, 64, 0x22262a, TEX.concreteDark, 'stone', 12, 12);
+addSolid(BX-32, 5.5, 0, 1.5, 12, 64, 0x62676b, TEX.concrete, 'stone', 12, 3);
+addSolid(BX+32, 5.5, 0, 1.5, 12, 64, 0x62676b, TEX.concrete, 'stone', 12, 3);
+addSolid(BX, 5.5, -32, 64, 12, 1.5, 0x62676b, TEX.concrete, 'stone', 12, 3);
+addSolid(BX, 5.5,  32, 64, 12, 1.5, 0x62676b, TEX.concrete, 'stone', 12, 3);
+// Concrete corridors, pillars & metal storage shelves
+[[-12,-10,2,11,18],[12,-10,2,11,18],[-12,12,2,11,14],[12,12,2,11,14],[0,-2,12,11,2]].forEach(([ox,oz,sx,sy,sz])=>{
+  addSolid(BX+ox, sy/2, oz, sx, sy, sz, 0x6c7175, TEX.concrete, 'stone', Math.max(1,sx/4), 2.5);
+});
+// Blue Vending Machine (Fuse #1 on top!)
+addSolid(BX-18, 2.2, 6, 3.2, 4.4, 2.6, 0x2a5a9e, TEX.concrete, 'metal', 1,1.5);
+// Storage Rack (Fuse #2 on top!)
+addSolid(BX+18, 1.9, -10, 4.6, 3.8, 2.4, 0x4b5358, TEX.concreteDark, 'metal', 1.5,1.2);
+// Office Desk (Gold Keycard!)
+addSolid(BX-20, 1.0, -20, 4.0, 2.0, 2.4, 0x6b563f, TEX.wood, 'wood', 1.2,1);
+// Base lighting strips
+for (const ox of [-20,0,20]) for (const oz of [-20,0,20]) {
+  addDeco(GEO.box, BX+ox, 10.9, oz, 4.0, 0.16, 1.0, ox===0?0xfff2d6:0xff7a66, null,1,1,0,0,0,0.85,1,1);
+}
+// Hazard doors in Base
+addHazardArch(BX, 0, 31.1, Math.PI, 5.2, 6.4); // Return Hub
+addDeco(GEO.box, BX, 7.6, 30.8, 5.0, 2.4, 0.2, 0xffffff, TEX.signReturn, 1,1,0,Math.PI,0,0.28,1,1);
+const baseCavesDoor = addSolid(BX, 3.1, -30.6, 5.2, 6.2, 0.8, 0xffffff, TEX.hazard, 'metal', 2,2);
+addDeco(GEO.box, BX, 7.8, -30.8, 5.6, 2.4, 0.2, 0xffffff, TEX.signMines, 1,1,0,0,0,0.3,1,1);
+const baseBackDoor = addSolid(BX+30.8, 3.1, -4, 0.8, 6.2, 5.2, 0xffffff, TEX.hazard, 'metal', 2,2);
+addDeco(GEO.box, BX+30.8, 7.8, -4, 0.2, 2.4, 5.6, 0xffffff, TEX.signBack, 1,1,0,0,0,0.3,1,1);
+// Green Recycler in Base
+addSolid(BX, 1.4, 14, 3.2, 2.8, 2.6, 0x267844, TEX.concreteDark, 'metal', 1,1);
+addDeco(GEO.box, BX, 3.4, 14, 2.6, 1.8, 0.2, 0xffffff, TEX.recycler, 1,1,0,0,0,0.6,1,1);
+// Pickups visually shown
+const fuse1Mesh = addDeco(GEO.cyl, BX-18, 5.0, 6, 0.55, 1.1, 0.55, 0xffd236, null,1,1,0,0,0,0.9,1,1);
+const fuse2Mesh = addDeco(GEO.cyl, BX+18, 4.4, -10, 0.55, 1.1, 0.55, 0xffd236, null,1,1,0,0,0,0.9,1,1);
+const keyMesh = addDeco(GEO.box, BX-20, 2.4, -20, 0.9, 0.14, 0.58, 0xffdf42, null,1,1,0,0.4,0,0.9,1,1);
+
+interactables.push(
+  { x:BX-18, y:2, z:6, r:4.5, label:'Ambil FUSE #1 [E]', cls:'key', cond:()=>fuse1Mesh.alpha>0.5, act:()=>{ fuse1Mesh.alpha=0; fuses++; playSellChime(); showToast(`FUSE #1 diambil! (${fuses}/2)`,'ok'); updateHud(); } },
+  { x:BX+18, y:2, z:-10, r:4.5, label:'Ambil FUSE #2 [E]', cls:'key', cond:()=>fuse2Mesh.alpha>0.5, act:()=>{ fuse2Mesh.alpha=0; fuses++; playSellChime(); showToast(`FUSE #2 diambil! (${fuses}/2)`,'ok'); updateHud(); } },
+  { x:BX-20, y:2, z:-20, r:4.0, label:'Ambil GOLD KEYCARD [E]', cls:'key', cond:()=>!hasKeycard, act:()=>{ hasKeycard=true; keyMesh.alpha=0; playSellChime(); showToast('Gold Keycard didapat!','ok'); updateHud(); } },
+  { x:BX, y:2, z:14, r:4.2, label:'GILLA-RECYCLE / Shop [E]', cls:'sell', act:()=>openOS('shop') },
+  { x:BX, y:2, z:29.5, r:3.6, label:'Kembali ke Lobby Hub [E]', cls:'', act:()=>teleport('hub') },
+  { x:BX, y:2, z:-28.5, r:4.2, label:'Buka Pintu MINES (2 Fuse) [E]', cls:'mine', act:()=>{
+    if (baseDoorOpen || fuses>=2) { baseDoorOpen=true; baseCavesDoor.active=false; teleport('mines'); }
+    else showToast(`Butuh 2 Fuse! Sekarang ${fuses}/2`,'danger');
+  }},
+  { x:BX+28.8, y:2, z:-4, r:4.2, label:'Gesek Keycard -> BACKROOMS [E]', cls:'', act:()=>{
+    if (backDoorOpen || hasKeycard) { backDoorOpen=true; baseBackDoor.active=false; teleport('backrooms'); }
+    else showToast('Butuh Gold Keycard dari meja kantor!','danger');
+  }},
+);
+
+// ---------- ZONE 2: MINES / CAVES (0,0,-200) ----------
+const MZ = -200;
+addSolid(0, -1, MZ, 62, 2, 64, 0x3b404c, TEX.caveRock, 'cave', 12, 12);
+addSolid(0, 14, MZ, 62, 1.5, 64, 0x1b1e26, TEX.caveRock, 'cave', 12, 12);
+addSolid(-31, 6.5, MZ, 1.5, 14, 64, 0x383c48, TEX.caveRock, 'cave', 12, 3);
+addSolid( 31, 6.5, MZ, 1.5, 14, 64, 0x383c48, TEX.caveRock, 'cave', 12, 3);
+addSolid(0, 6.5, MZ+32, 62, 14, 1.5, 0x383c48, TEX.caveRock, 'cave', 12, 3);
+addSolid(0, 6.5, MZ-32, 62, 14, 1.5, 0x383c48, TEX.caveRock, 'cave', 12, 3);
+// Timber support arches framing the mine shaft!
+for (let z=MZ+24; z>=MZ-24; z-=12) {
+  addSolid(-10, 6.5, z, 1.4, 13, 1.4, 0xffffff, TEX.wood, 'wood', 0.5, 3);
+  addSolid( 10, 6.5, z, 1.4, 13, 1.4, 0xffffff, TEX.wood, 'wood', 0.5, 3);
+  addSolid(0, 12.2, z, 22, 1.4, 1.4, 0xffffff, TEX.wood, 'wood', 4, 0.5);
+  addDeco(GEO.box, 0, 11.2, z, 2.2, 0.35, 0.6, z<MZ-4?0x66e8ff:0xffd97d, null,1,1,0,0,0,0.9,1,1);
+}
+// Rock boulders & climbing ledges in Mines
+[[-18,MZ+10,6,3.5,6],[18,MZ+12,5.5,4.2,5.5],[-19,MZ-14,6,5,6],[16,MZ-16,5,4,5]].forEach(([x,z,sx,sy,sz])=>{
+  addSolid(x, sy/2, z, sx, sy, sz, 0x454b5a, TEX.caveRock, 'cave', 1.5, 1.2);
+});
+// GILLA-RECYCLE sell chute + Bolt Shop inside Upper Mines!
+addSolid(-15, 1.5, MZ+24, 3.8, 3.0, 3.0, 0x248248, TEX.concreteDark, 'metal', 1,1);
+addDeco(GEO.box, -15, 3.8, MZ+24, 3.2, 2.2, 0.25, 0xffffff, TEX.recycler, 1,1,0,0,0,0.75,1,1);
+// Return to Hub door
+addHazardArch(0, 0, MZ+31.1, Math.PI, 5.2, 6.4);
+addDeco(GEO.box, 0, 7.6, MZ+30.8, 5.0, 2.4, 0.2, 0xffffff, TEX.signReturn, 1,1,0,Math.PI,0,0.3,1,1);
+// Deep Mines divider wall + Level 3 Gate!
+addSolid(-18, 6.5, MZ-4, 24, 13, 1.8, 0x2c3240, TEX.caveRock, 'cave', 5, 3);
+addSolid( 18, 6.5, MZ-4, 24, 13, 1.8, 0x2c3240, TEX.caveRock, 'cave', 5, 3);
+const deepGateDoor = addSolid(0, 3.2, MZ-4, 12, 6.4, 1.2, 0x227799, TEX.hazard, 'metal', 3, 2);
+addDeco(GEO.box, 0, 8.2, MZ-3.1, 6.0, 2.6, 0.2, 0xffffff, TEX.signDeep, 1,1,0,0,0,0.45,1,1);
+// Wooden Return Elevator pad in Deep Mines!
+addSolid(22, 0.3, MZ-24, 5.2, 0.6, 5.2, 0x8f6236, TEX.wood, 'wood', 1.5,1.5);
+addDeco(GEO.box, 22, 3.0, MZ-26.4, 5.2, 5.6, 0.2, 0x5c3e20, TEX.wood, 1.5,1.5);
+
+// Glowing Mineable Crystal Ore Veins (Upper: Amethyst & Gold | Deep: Emerald & Cyan!)
+const ORE_DEFS = [
+  // Upper Mines
+  { type:'amethyst', x:-22, y:1.4, z:MZ+20, col:0xc254ff, hp:2 },
+  { type:'amethyst', x:-24, y:1.4, z:MZ+4,  col:0xc254ff, hp:2 },
+  { type:'amethyst', x: 24, y:1.4, z:MZ+20, col:0xc254ff, hp:2 },
+  { type:'amethyst', x: 22, y:1.4, z:MZ+6,  col:0xc254ff, hp:2 },
+  { type:'gold',     x:-14, y:1.4, z:MZ+10, col:0xffd02e, hp:3 },
+  { type:'gold',     x: 13, y:1.4, z:MZ+14, col:0xffd02e, hp:3 },
+  { type:'gold',     x:-10, y:1.4, z:MZ+1,  col:0xffd02e, hp:3 },
+  { type:'amethyst', x:  8, y:1.4, z:MZ+2,  col:0xc254ff, hp:2 },
+  // Deep Mines (high-value!)
+  { type:'emerald',  x:-22, y:1.6, z:MZ-10, col:0x2ef07a, hp:3 },
+  { type:'emerald',  x:-12, y:1.6, z:MZ-20, col:0x2ef07a, hp:3 },
+  { type:'cyan',     x: 10, y:1.6, z:MZ-14, col:0x26e2ff, hp:4 },
+  { type:'cyan',     x: -4, y:1.6, z:MZ-26, col:0x26e2ff, hp:4 },
+  { type:'emerald',  x: 18, y:1.6, z:MZ-24, col:0x2ef07a, hp:3 },
+  { type:'cyan',     x:-24, y:1.6, z:MZ-26, col:0x26e2ff, hp:4 },
+];
+ORE_DEFS.forEach(o => {
+  oreNodes.push({ ...o, maxHp:o.hp, respawn:0, shakeT:0 });
+});
+
+interactables.push(
+  { x:-15, y:2, z:MZ+24, r:4.8, label:'GILLA-RECYCLE: Jual Ore & Shop [E]', cls:'sell', act:()=>openOS('shop') },
+  { x:0, y:2, z:MZ+29.5, r:3.6, label:'Kembali ke Lobby Hub [E]', cls:'', act:()=>teleport('hub') },
+  { x:0, y:2, z:MZ-2.2, r:4.5, label:'Buka DEEP MINES (Butuh Level 3) [E]', cls:'mine', cond:()=>!deepGateOpen, act:()=>{
+    if (cfg.level >= 3) { deepGateOpen = true; deepGateDoor.active = false; playSellChime(); showToast('DEEP MINES TERBUKA! Awas Monster!','ok'); }
+    else showToast(`Butuh Level 3! Jual ore di GILLA-RECYCLE (Lvl ${cfg.level})`,'danger');
+  }},
+  { x:22, y:2, z:MZ-24, r:4.2, label:'Elevator Kembali ke Recycler [E]', cls:'sell', act:()=>{
+    head.x=-12; head.y=2.6; head.z=MZ+21; vel.x=vel.y=vel.z=0; playSellChime(); showToast('Elevator naik ke GILLA-RECYCLE!','ok');
+  }},
+);
+
+// ---------- ZONE 3: BACKROOMS / UNDER THE BASE (-200,0,0) ----------
+const BRX = -200, WCOL = 0xcabd68;
+addSolid(BRX, -1, 0, 72, 2, 72, 0xc7b86f, TEX.carpet, 'carpet', 16, 16);
+addSolid(BRX, 11.5, 0, 72, 1, 72, 0xd8d094, TEX.concrete, 'stone', 14, 14);
+for (const k of [-36,36]) {
+  addSolid(BRX+k, 5.5, 0, 1.2, 11, 72, WCOL, TEX.wallpaper, 'carpet', 16, 2);
+  addSolid(BRX, 5.5, k, 72, 11, 1.2, WCOL, TEX.wallpaper, 'carpet', 16, 2);
+}
+for (const x of [-24,-8,8,24]) for (const [z,l] of [[-24,14],[-3,18],[22,16]]) {
+  addSolid(BRX+x, 5.5, z+(x%16?0:3), 1.2, 11, l, WCOL, TEX.wallpaper, 'carpet', l/3, 2);
+}
+for (const x of [-16,16]) for (const z of [-18,4,20]) {
+  addSolid(BRX+x, 5.5, z, 3.0, 11, 3.0, WCOL, TEX.wallpaper, 'carpet', 1, 2);
+}
+// Overhead fluorescent light panels & damp floor patches
+for (let x=-28; x<=28; x+=14) for (let z=-28; z<=28; z+=14) {
+  addDeco(GEO.box, BRX+x, 10.9, z, 3.6, 0.08, 1.8, 0xfffce6, null,1,1,0,0,0,0.92,1,1);
+}
+for (let i=0; i<28; i++) {
+  const px = BRX + ((i*29)%62)-31, pz = ((i*43)%62)-31;
+  addDeco(GEO.box, px, 0.02, pz, 2.2+i%3, 0.02, 1.8+i%2, 0xe0ddc2, null,1,1,0,0,0,0,0.55,0);
+}
+// Festive hanging colored wire bulbs (honoring user's Backrooms DOC!)
+const BULB = [0xff2b2b,0x2f55ff,0x22e04a,0xffd21f,0xc52bff,0xff7a1a];
+for (const ox of [0,-16,16]) for (let i=0; i<24; i++) {
+  const z = -30 + i*2.6, y = 10.1 - Math.sin((i%5)/5*Math.PI)*1.1;
+  addDeco(GEO.sphereLo, BRX+ox, y, z, 0.28, 0.45, 0.28, BULB[i%6], null,1,1,0,0,0,0.95,1,1);
+}
+addHazardArch(BRX, 0, 34.8, Math.PI, 5.2, 6.4);
+addDeco(GEO.box, BRX, 7.6, 34.5, 5.0, 2.4, 0.2, 0xffffff, TEX.signReturn, 1,1,0,Math.PI,0,0.3,1,1);
+interactables.push(
+  { x:BRX, y:2, z:33, r:3.8, label:'Kembali ke Lobby Hub [E]', cls:'', act:()=>teleport('hub') },
+);
+
+// ============================================================
+// 8. Collision Engine (Exact OBB vs Sphere!)
+// ============================================================
+function collideSphere(p, r) {
+  let hit = null;
+  for (let i=0; i<solids.length; i++) {
+    const b = solids[i];
+    if (!b.active) continue;
+    const dx=p.x-b.x, dy=p.y-b.y, dz=p.z-b.z;
+    const maxR = Math.max(b.hx,b.hy,b.hz)*1.75 + r;
+    if (Math.abs(dx)>maxR || Math.abs(dy)>maxR || Math.abs(dz)>maxR) continue;
+    const lx=dx*b.ax.x+dy*b.ax.y+dz*b.ax.z;
+    const ly=dx*b.ay.x+dy*b.ay.y+dz*b.ay.z;
+    const lz=dx*b.az.x+dy*b.az.y+dz*b.az.z;
+    const cx=clamp(lx,-b.hx,b.hx), cy=clamp(ly,-b.hy,b.hy), cz=clamp(lz,-b.hz,b.hz);
+    const ex=lx-cx, ey=ly-cy, ez=lz-cz, d2=ex*ex+ey*ey+ez*ez;
+    if (d2 >= r*r) continue;
+    let nlx=0,nly=1,nlz=0,push=0;
+    if (d2>1e-8){ const d=Math.sqrt(d2); nlx=ex/d; nly=ey/d; nlz=ez/d; push=r-d; }
+    else {
+      const px1=b.hx-Math.abs(lx), py1=b.hy-Math.abs(ly), pz1=b.hz-Math.abs(lz);
+      if (px1<=py1 && px1<=pz1){ nlx=lx>=0?1:-1; push=px1+r; }
+      else if (py1<=pz1){ nly=ly>=0?1:-1; push=py1+r; }
+      else { nlz=lz>=0?1:-1; push=pz1+r; }
+    }
+    const nx=b.ax.x*nlx+b.ay.x*nly+b.az.x*nlz;
+    const ny=b.ax.y*nlx+b.ay.y*nly+b.az.y*nlz;
+    const nz=b.ax.z*nlx+b.ay.z*nly+b.az.z*nlz;
+    p.x+=nx*push; p.y+=ny*push; p.z+=nz*push;
+    if (!hit || push>hit.push) hit = { n:{x:nx,y:ny,z:nz}, push, mat:b.matType };
+  }
+  return hit;
+}
+
+// Particles
+const particles = [];
+function spawnBurst(pos, count, color, speed=5, life=0.45, size=0.25, grav=-10, em=0.5) {
+  for (let i=0; i<count; i++) {
+    if (particles.length > 220) particles.shift();
+    const a=Math.random()*Math.PI*2, el=(Math.random()-0.2)*Math.PI, sp=speed*(0.4+Math.random()*0.8);
+    particles.push({ x:pos.x, y:pos.y, z:pos.z, vx:Math.cos(a)*Math.cos(el)*sp, vy:Math.sin(el)*sp+1.6, vz:Math.sin(a)*Math.cos(el)*sp, size:size*(0.65+Math.random()*0.7), color, life, maxLife:life, grav, em });
+  }
+}
+
+// ============================================================
+// 9. AUTHENTIC GILLA MONKE (3-Fingered Hands!) + 3 HORROR MONSTERS!
+// ============================================================
+function drawHat(hatId, headPos, bx,by,bz) {
+  const L = (ox,oy,oz) => ({ x:headPos.x+bx.x*ox+by.x*oy+bz.x*oz, y:headPos.y+bx.y*ox+by.y*oy+bz.y*oz, z:headPos.z+bx.z*ox+by.z*oy+bz.z*oz });
+  if (hatId==='party') {
+    const p=L(0,0.86,0.03), pp=L(0,1.3,0.03);
+    drawMesh(GEO.cone,p.x,p.y,p.z,bx,by,bz,0.72,0.85,0.72,0xffffff,TEX.partyHat);
+    drawMesh(GEO.sphereLo,pp.x,pp.y,pp.z,bx,by,bz,0.22,0.22,0.22,0xffdf4d,null,1,1,0,0,0.2);
+  } else if (hatId==='tophat') {
+    const a=L(0,0.56,0.02), b=L(0,0.72,0.02), c=L(0,1.02,0.02);
+    drawMesh(GEO.cyl,a.x,a.y,a.z,bx,by,bz,1.18,0.14,1.18,0x191a1f);
+    drawMesh(GEO.cyl,b.x,b.y,b.z,bx,by,bz,0.78,0.18,0.78,0xc92a2a);
+    drawMesh(GEO.cyl,c.x,c.y,c.z,bx,by,bz,0.74,0.65,0.74,0x22232a);
+  } else if (hatId==='crown') {
+    const a=L(0,0.66,0.02);
+    drawMesh(GEO.cyl,a.x,a.y,a.z,bx,by,bz,0.86,0.34,0.86,0xffcf33,null,1,1,0,0,0.25);
+    for (let i=0;i<4;i++){ const ang=i*Math.PI/2+0.4, sp=L(Math.cos(ang)*0.34,0.94,Math.sin(ang)*0.34);
+      drawMesh(GEO.cone,sp.x,sp.y,sp.z,bx,by,bz,0.2,0.28,0.2,0xffe066,null,1,1,0,0,0.25); }
+  } else if (hatId==='shades') {
+    const bar=L(0,0.11,-0.57), l1=L(-0.22,0.07,-0.6), l2=L(0.22,0.07,-0.6);
+    drawMesh(GEO.box,bar.x,bar.y,bar.z,bx,by,bz,0.96,0.1,0.12,0x111216);
+    drawMesh(GEO.box,l1.x,l1.y,l1.z,bx,by,bz,0.34,0.24,0.08,0x182230,null,1,1,0,0,0.1);
+    drawMesh(GEO.box,l2.x,l2.y,l2.z,bx,by,bz,0.34,0.24,0.08,0x182230,null,1,1,0,0,0.1);
+  } else if (hatId==='sprout') {
+    const st=L(0,0.72,0), l1=L(-0.24,0.92,0), l2=L(0.24,0.92,0);
+    drawMesh(GEO.cyl,st.x,st.y,st.z,bx,by,bz,0.08,0.45,0.08,0x2f8f3c);
+    drawMesh(GEO.sphereLo,l1.x,l1.y,l1.z,bx,by,bz,0.42,0.14,0.24,0x5ce04d,null,1,1,0,0,0.15);
+    drawMesh(GEO.sphereLo,l2.x,l2.y,l2.z,bx,by,bz,0.42,0.14,0.24,0x4cd442,null,1,1,0,0,0.15);
+  } else if (hatId==='miner') {
+    const dome=L(0,0.48,0.02), rim=L(0,0.34,-0.06), lamp=L(0,0.52,-0.52);
+    drawMesh(GEO.sphere,dome.x,dome.y,dome.z,bx,by,bz,1.18,0.7,1.16,0xf2c22e);
+    drawMesh(GEO.cyl,rim.x,rim.y,rim.z,bx,by,bz,1.28,0.12,1.28,0xdca61e);
+    drawMesh(GEO.sphereLo,lamp.x,lamp.y,lamp.z,bx,by,bz,0.28,0.24,0.2,0xfffbe0,null,1,1,0,0,1,1,1);
+  }
+}
+
+// 3-Fingered Gilla Hand + optional Pickaxe!
+function drawGillaHand(hand, elbow, side, yaw, furHex, palmCol, hasPick=false, swingAng=0) {
+  const hd = vNorm(vSub(hand, elbow));
+  const hRef = Math.abs(hd.y)>0.9 ? {x:1,y:0,z:0} : {x:0,y:1,z:0};
+  const hx = vNorm(vCross(hRef, hd)), hz = vCross(hx, hd);
+  const put = (geo, ox,oy,oz, sx,sy,sz, col, tex=null) => {
+    const px=hand.x+hx.x*ox+hd.x*oy+hz.x*oz, py=hand.y+hx.y*ox+hd.y*oy+hz.y*oz, pz=hand.z+hx.z*ox+hd.z*oy+hz.z*oz;
+    drawMesh(geo, px,py,pz, hx,hd,hz, sx,sy,sz, col, tex);
+  };
+  // Broad pale-grey Gilla palm!
+  put(GEO.sphereLo, 0,0,0, 0.48, 0.46, 0.28, palmCol, TEX.fur);
+  // 3 Iconic chunky fingers (thumb + index + middle!)
+  put(GEO.cyl, -side*0.28, 0.08, 0.04, 0.16, 0.34, 0.16, furHex, TEX.fur); // thumb side
+  put(GEO.cyl, -side*0.1,  0.30, 0.03, 0.16, 0.36, 0.16, furHex, TEX.fur); // index
+  put(GEO.cyl,  side*0.12, 0.28, 0.03, 0.16, 0.34, 0.16, furHex, TEX.fur); // middle
+
+  if (hasPick) {
+    const pb = eulerBasis(swingAng, yaw, 0);
+    const tipCol = cfg.pickTier>1 ? 0x6224b8 : 0x9aa4b0;
+    const pl = (ox,oy,oz) => ({ x:hand.x+pb.ax.x*ox+pb.ay.x*oy+pb.az.x*oz, y:hand.y+pb.ax.y*ox+pb.ay.y*oy+pb.az.y*oz, z:hand.z+pb.ax.z*ox+pb.ay.z*oy+pb.az.z*oz });
+    const hnd = pl(0, 0.35, -0.35);
+    drawMesh(GEO.cyl, hnd.x,hnd.y,hnd.z, pb.ax,pb.ay,pb.az, 0.14, 1.85, 0.14, 0x6b4523, TEX.wood);
+    const hdPos = pl(0, 1.15, -0.35);
+    drawMesh(GEO.box, hdPos.x,hdPos.y,hdPos.z, pb.ax,pb.ay,pb.az, 0.22, 0.28, 1.45, tipCol, TEX.crystal, 1,1,0,0, cfg.pickTier>1?0.45:0.1);
+  }
+}
+
+// Draw authentic 3 GILLA VR HORROR MONSTERS matching user screenshots!
+function drawGillaMonster(kind, headPos, yaw, pitchHead, hl, hr, time, drawBody=true) {
+  const hb = eulerBasis(clamp(pitchHead,-0.35,0.35), yaw, 0);
+  const bb = eulerBasis(0.16, yaw, 0);
+  const LB = (ox,oy,oz) => ({ x:headPos.x+bb.ax.x*ox+bb.ay.x*oy+bb.az.x*oz, y:headPos.y+bb.ax.y*ox+bb.ay.y*oy+bb.az.y*oz, z:headPos.z+bb.ax.z*ox+bb.ay.z*oy+bb.az.z*oz });
+  const LH = (ox,oy,oz) => ({ x:headPos.x+hb.ax.x*ox+hb.ay.x*oy+hb.az.x*oz, y:headPos.y+hb.ax.y*ox+hb.ay.y*oy+hb.az.y*oz, z:headPos.z+hb.ax.z*ox+hb.ay.z*oy+hb.az.z*oz });
+
+  const isSkewer = kind==='skewer', isGrinner = kind==='grinner';
+  const furTex = isSkewer ? TEX.skewerFur : TEX.bloodWhite;
+  const furCol = isSkewer ? 0xffffff : (isGrinner ? 0xd2d8d6 : 0xe5e6e4);
+  const bellyCol = isSkewer ? 0xd8a8a8 : 0xb2b5b2;
+  const armCol = isGrinner ? 0x6e0e12 : (isSkewer ? 0xffffff : 0xd8c8c8);
+
+  if (drawBody) {
+    // Legless hunched monster torso!
+    const torso = LB(0, -1.2, 0.14);
+    drawMesh(GEO.sphere, torso.x,torso.y,torso.z, bb.ax,bb.ay,bb.az, 1.48, 1.62, 1.18, furCol, furTex, 2,2);
+    const rump = LB(0, -1.86, 0.24);
+    drawMesh(GEO.sphereLo, rump.x,rump.y,rump.z, bb.ax,bb.ay,bb.az, 1.0, 0.85, 0.88, furCol, furTex, 1.5,1.5);
+    const belly = LB(0, -1.25, -0.42);
+    drawMesh(GEO.sphereLo, belly.x,belly.y,belly.z, bb.ax,bb.ay,bb.az, 0.88, 1.05, 0.34, bellyCol, isSkewer?TEX.bloodWhite:furTex);
+
+    // Head
+    drawMesh(GEO.sphere, headPos.x,headPos.y,headPos.z, hb.ax,hb.ay,hb.az, 1.18, 1.12, 1.08, furCol, furTex, 1.8,1.8);
+    // Ears
+    for (const s of [-1,1]) {
+      const ear = LH(s*0.62, 0.08, 0.02);
+      drawMesh(GEO.sphereLo, ear.x,ear.y,ear.z, hb.ax,hb.ay,hb.az, 0.28, 0.44, 0.22, isGrinner?0x5c0e12:furCol, furTex);
+    }
+    // Deep Hollow Dark Void Eye Sockets!
+    for (const s of [-1,1]) {
+      const ey = LH(s*0.23, 0.12, -0.52);
+      drawMesh(GEO.sphereLo, ey.x,ey.y,ey.z, hb.ax,hb.ay,hb.az, 0.32, 0.38, 0.18, 0x060304);
+    }
+
+    if (isSkewer) {
+      // SKEWER: 2 curved bone horns on head + 2 shoulder spikes + gaping screaming mouth!
+      const mouth = LH(0, -0.28, -0.52);
+      drawMesh(GEO.sphereLo, mouth.x,mouth.y,mouth.z, hb.ax,hb.ay,hb.az, 0.40, 0.62, 0.22, 0x090202);
+      for (const s of [-1,1]) {
+        const h1 = LH(s*0.36, 0.56, -0.05), h2 = LH(s*0.68, 0.96, 0.04);
+        drawSegment(GEO.cone, h1, h2, 0.24, 0xcab08a, null);
+        const sp1 = LB(s*0.85, -0.62, 0.02), sp2 = LB(s*1.45, -0.18, 0.08);
+        drawSegment(GEO.cone, sp1, sp2, 0.22, 0xd4bb92, null);
+      }
+    } else if (isGrinner) {
+      // GRINNER: HUGE crimson smiling jaw with jagged white teeth!
+      const jaw = LH(0, -0.24, -0.5);
+      drawMesh(GEO.sphereLo, jaw.x,jaw.y,jaw.z, hb.ax,hb.ay,hb.az, 0.88, 0.46, 0.24, 0x5c080a);
+      for (let i=-3; i<=3; i++) {
+        const t1 = LH(i*0.10, -0.12, -0.61), t2 = LH(i*0.10, -0.34, -0.61);
+        drawMesh(GEO.box, t1.x,t1.y,t1.z, hb.ax,hb.ay,hb.az, 0.06, 0.12, 0.05, 0xf2eee0);
+        drawMesh(GEO.box, t2.x,t2.y,t2.z, hb.ax,hb.ay,hb.az, 0.06, 0.12, 0.05, 0xf2eee0);
+      }
+    } else {
+      // FALLEN ANGEL: HUGE tattered jagged blood-splattered wings flaring behind back!
+      const flap = Math.sin(time*2.6) * 0.14;
+      for (const s of [-1,1]) {
+        const wb = eulerBasis(0.18, yaw + s*(0.42 + flap), s*0.26);
+        const w1 = LB(s*1.05, -0.6, 0.95), w2 = LB(s*1.85, -0.85, 1.35), w3 = LB(s*2.35, -1.5, 1.55);
+        drawMesh(GEO.box, w1.x,w1.y,w1.z, wb.ax,wb.ay,wb.az, 1.35, 3.0, 0.26, 0xd8dad6, TEX.bloodWhite, 1,2);
+        drawMesh(GEO.box, w2.x,w2.y,w2.z, wb.ax,wb.ay,wb.az, 1.0, 2.35, 0.22, 0xd2d5d0, TEX.bloodWhite, 1,2);
+        drawMesh(GEO.box, w3.x,w3.y,w3.z, wb.ax,wb.ay,wb.az, 0.72, 1.55, 0.18, 0xccccca, TEX.bloodWhite, 1,1.5);
+      }
+      const m = LH(0, -0.26, -0.52);
+      drawMesh(GEO.box, m.x,m.y,m.z, hb.ax,hb.ay,hb.az, 0.34, 0.18, 0.1, 0x1a0808);
+    }
+  }
+
+  // Long eerie monster arms + signature weapons!
+  [hl, hr].forEach((hand, i) => {
+    const s = i===0 ? -1 : 1;
+    const sh = drawBody ? LB(s*0.85, -0.82, -0.04) : vAdd(headPos, turnYaw(s*1.0, -0.95, -0.18, yaw));
+    const el = vAdd(vLerp(sh, hand, 0.5), turnYaw(s*0.48, 0.1, 0.3, yaw));
+    drawSegment(GEO.armUpper, sh, el, 0.24, furCol, furTex);
+    drawMesh(GEO.sphereLo, el.x,el.y,el.z, _idBasis.ax,_idBasis.ay,_idBasis.az, 0.42,0.42,0.42, furCol, furTex);
+    drawSegment(GEO.armFore, el, hand, 0.21, armCol, isGrinner?null:furTex);
+    drawMesh(GEO.sphereLo, hand.x,hand.y,hand.z, _idBasis.ax,_idBasis.ay,_idBasis.az, 0.42,0.34,0.42, isGrinner?0x5c080a:armCol);
+
+    if (isSkewer) {
+      // LONG sharp bone skewers extending from both hands!
+      const tip = vAdd(hand, turnYaw(s*0.18, -0.15, -2.15, yaw));
+      drawSegment(GEO.cone, hand, tip, 0.13, 0x5c1412, null);
+    } else if (isGrinner) {
+      // Twin massive bloody sharp claws!
+      for (const f of [-1,1]) {
+        const ctip = vAdd(hand, turnYaw(f*0.24, -0.12, -1.35, yaw));
+        drawSegment(GEO.cone, hand, ctip, 0.12, 0x5a0608, null);
+      }
+    }
+  });
+}
+
+// Draw full Gilla Ape / Monke (matching green reference photo!)
+function drawGillaMonke(headPos, yaw, pitchHead, hl, hr, furHex, hatId, time, drawBody=true, showPick=false, pickSwing=0) {
+  const grey = 0xc5cacb; // iconic pale grey muzzle/belly/palm!
+  const hb = eulerBasis(clamp(pitchHead,-0.45,0.45), yaw, 0);
+  const bb = eulerBasis(0.12, yaw, 0);
+  const LB = (ox,oy,oz) => ({ x:headPos.x+bb.ax.x*ox+bb.ay.x*oy+bb.az.x*oz, y:headPos.y+bb.ax.y*ox+bb.ay.y*oy+bb.az.y*oz, z:headPos.z+bb.ax.z*ox+bb.ay.z*oy+bb.az.z*oz });
+  const LH = (ox,oy,oz) => ({ x:headPos.x+hb.ax.x*ox+hb.ay.x*oy+hb.az.x*oz, y:headPos.y+hb.ax.y*ox+hb.ay.y*oy+hb.az.y*oz, z:headPos.z+hb.ax.z*ox+hb.ay.z*oy+hb.az.z*oz });
+
+  if (drawBody) {
+    // Chunky legless torso + pale grey fuzzy belly oval!
+    const torso = LB(0, -1.16, 0.10);
+    drawMesh(GEO.sphere, torso.x,torso.y,torso.z, bb.ax,bb.ay,bb.az, 1.54, 1.50, 1.24, furHex, TEX.fur, 2,2);
+    const rump = LB(0, -1.78, 0.20);
+    drawMesh(GEO.sphereLo, rump.x,rump.y,rump.z, bb.ax,bb.ay,bb.az, 1.08, 0.78, 0.94, furHex, TEX.fur, 1.5,1.5);
+    const belly = LB(0, -1.18, -0.45);
+    drawMesh(GEO.sphereLo, belly.x,belly.y,belly.z, bb.ax,bb.ay,bb.az, 0.92, 0.96, 0.34, grey, TEX.fur, 1.5,1.5);
+
+    // Fuzzy round head + iconic pale grey muzzle mask!
+    drawMesh(GEO.sphere, headPos.x,headPos.y,headPos.z, hb.ax,hb.ay,hb.az, 1.18, 1.08, 1.08, furHex, TEX.fur, 1.8,1.8);
+    const mask = LH(0, -0.06, -0.45);
+    drawMesh(GEO.sphereLo, mask.x,mask.y,mask.z, hb.ax,hb.ay,hb.az, 0.90, 0.74, 0.34, grey, TEX.fur);
+    const snout = LH(0, -0.14, -0.58);
+    drawMesh(GEO.sphereLo, snout.x,snout.y,snout.z, hb.ax,hb.ay,hb.az, 0.62, 0.36, 0.26, grey, TEX.fur);
+    // Nostrils + open dark mouth + pink tongue!
+    for (const s of [-1,1]) {
+      const n = LH(s*0.09, -0.09, -0.71);
+      drawMesh(GEO.box, n.x,n.y,n.z, hb.ax,hb.ay,hb.az, 0.06,0.06,0.05, 0x161414);
+    }
+    const mo = LH(0, -0.29, -0.60);
+    drawMesh(GEO.box, mo.x,mo.y,mo.z, hb.ax,hb.ay,hb.az, 0.44, 0.20, 0.14, 0x120a0a);
+    const tg = LH(0, -0.35, -0.62);
+    drawMesh(GEO.box, tg.x,tg.y,tg.z, hb.ax,hb.ay,hb.az, 0.28, 0.08, 0.12, 0xbf5a68);
+    // Ears with pale grey inner!
+    for (const s of [-1,1]) {
+      const e = LH(s*0.60, 0.03, 0.02), ei = LH(s*0.62, 0.03, -0.02);
+      drawMesh(GEO.sphereLo, e.x,e.y,e.z, hb.ax,hb.ay,hb.az, 0.26,0.36,0.22, furHex, TEX.fur);
+      drawMesh(GEO.sphereLo, ei.x,ei.y,ei.z, hb.ax,hb.ay,hb.az, 0.16,0.24,0.12, grey, null);
+    }
+    // Big glossy expressive round eyes (blinking!)
+    const blinking = ((time*0.4 + (furHex&7)*0.7) % 3.8) > 3.66;
+    for (const s of [-1,1]) {
+      const ey = LH(s*0.21, 0.12, -0.57);
+      if (blinking) {
+        drawMesh(GEO.box, ey.x,ey.y,ey.z, hb.ax,hb.ay,hb.az, 0.21, 0.04, 0.08, 0x121212);
+      } else {
+        drawMesh(GEO.sphereLo, ey.x,ey.y,ey.z, hb.ax,hb.ay,hb.az, 0.24, 0.24, 0.10, 0xfafaf5);
+        const pu = LH(s*0.21, 0.12, -0.61);
+        drawMesh(GEO.sphereLo, pu.x,pu.y,pu.z, hb.ax,hb.ay,hb.az, 0.14, 0.14, 0.06, 0x0d0d10);
+        const glt = LH(s*0.21+0.04, 0.16, -0.64);
+        drawMesh(GEO.box, glt.x,glt.y,glt.z, hb.ax,hb.ay,hb.az, 0.04,0.04,0.03, 0xffffff, null,1,1,0,0,0.8,1,1);
+      }
+    }
+    if (hatId && hatId !== 'none') drawHat(hatId, headPos, hb.ax,hb.ay,hb.az);
+  }
+
+  // Long Gilla Arms + 3-Fingered Grey Hands!
+  [hl, hr].forEach((hand, i) => {
+    const s = i===0 ? -1 : 1;
+    const sh = drawBody ? LB(s*0.86, -0.82, -0.02) : vAdd(headPos, turnYaw(s*1.02, -0.95, -0.18, yaw));
+    const el = vAdd(vLerp(sh, hand, 0.5), turnYaw(s*0.5, 0.08, 0.34, yaw));
+    drawSegment(GEO.armUpper, sh, el, 0.28, furHex, TEX.fur);
+    drawMesh(GEO.sphereLo, el.x,el.y,el.z, _idBasis.ax,_idBasis.ay,_idBasis.az, 0.48,0.48,0.48, furHex, TEX.fur);
+    drawSegment(GEO.armFore, el, hand, 0.25, furHex, TEX.fur);
+    drawGillaHand(hand, el, s, yaw, furHex, grey, showPick && i===1, pickSwing);
+  });
+}
+
+function drawBlobShadow(p, floorY=0.02) {
+  const h = Math.max(0, p.y - floorY);
+  const sc = clamp(2.6 - h*0.12, 0.9, 2.6);
+  const al = clamp(0.75 - h*0.04, 0.15, 0.75);
+  drawMesh(GEO.quad, p.x, floorY, p.z, _idBasis.ax,_idBasis.ay,_idBasis.az, sc,1,sc, 0xffffff, TEX.shadow, 1,1,0,0, 0,al, 1);
+}
+
+// ============================================================
+// 10. Player, Hands, Mining & Monster AI
+// ============================================================
+const SPAWNS = {
+  hub:       { x:0, y:2.4, z:9, yaw:0 },
+  base:      { x:BX, y:2.4, z:25, yaw:0 },
+  mines:     { x:0, y:2.4, z:MZ+25, yaw:0 },
+  backrooms: { x:BRX, y:2.4, z:28, yaw:0 },
+};
+const head = V(0, 2.4, 9), vel = V(0,0,0);
+let yaw=0, pitch=-0.06, grounded=false, currentMat='stone', runPhase=0;
+let shake=0, flashTimer=0, mineFlash=0, toastTimer=0, swingTimer=0, hitstop=0;
+let lastWallNormal=null, lastWallMat='stone';
+
+const hands = [-1,1].map(s => ({
+  s, id:null, startX:0, startY:0, dx:0, dy:0,
+  pos: V(head.x+s*1.1, head.y-1.4, head.z-1.4),
+  stuck:false, normal:V(0,1,0), clickPush:0,
+}));
+
+// Roaming horror monster (1 per dangerous zone!)
+const monster = {
+  p: V(BX, 2.6, -12), v: V(0,0,0), yaw:0, pitch:0,
+  handL: V(), handR: V(), runPhase:0, safeT:2.0,
+  patrolT:0, target: V(BX, 2.6, -12),
+};
+
+// Friendly hub bots (only in Hub so Lobby feels alive!)
+const hubBots = [
+  { name:'GILLA_PRO', color:0x38a832, hat:'miner', p:V(-3,2.4,-2), yaw:0.4, phase:0 },
+  { name:'DAISY', color:0xe8589a, hat:'party', p:V(4,2.4,2), yaw:-0.6, phase:2.1 },
+];
+
+function showToast(msg, type='', dur=2.2) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'show' + (type ? ' '+type : '');
+  toastTimer = dur;
+}
+
+function pickMonsterKind() {
+  if (monPref === 'random') {
+    const arr = ['skewer','grinner','angel'];
+    return arr[(Math.random()*arr.length)|0];
+  }
+  return monPref;
+}
+
+function teleport(zone) {
+  activeZone = zone;
+  const sp = SPAWNS[zone];
+  head.x=sp.x; head.y=sp.y; head.z=sp.z;
+  vel.x=vel.y=vel.z=0; yaw=sp.yaw; pitch=-0.06;
+  hands.forEach(h=>{ h.stuck=false; h.id=null; });
+  activeMonKind = pickMonsterKind();
+  if (zone==='mines') {
+    equipPickaxe = true;
+    monster.p = V(0, 2.6, MZ-20); // waits inside Deep Mines!
+    showToast('MINES: Klik/Tambang kristal! Jual di GILLA-RECYCLE','ok',2.8);
+  } else if (zone==='base') {
+    monster.p = V(BX+6, 2.6, -16);
+    monster.safeT = 3.0;
+    showToast(`THE BASE: Awas ${activeMonKind.toUpperCase()}! Cari 2 Fuse & Keycard`,'danger',2.8);
+  } else if (zone==='backrooms') {
+    monster.p = V(BRX-12, 2.6, -18);
+    monster.safeT = 3.0;
+    showToast(`BACKROOMS: Awas ${activeMonKind.toUpperCase()}!`,'danger',2.6);
+  } else {
+    showToast('LOBBY HUB (Aman) · Buka GillaOS [E]','',2.2);
+  }
+  updateHud();
+}
+
+function swingPickaxeOrMine() {
+  swingTimer = 0.24;
+  if (activeZone !== 'mines' && !equipPickaxe) {
+    hands[1].clickPush = 0.22;
+    return;
+  }
+  // Find nearest crystal vein in reach!
+  const lookDir = { x:-Math.sin(yaw)*Math.cos(pitch), y:Math.sin(pitch), z:-Math.cos(yaw)*Math.cos(pitch) };
+  let best = null, bestD = 5.4;
+  for (const o of oreNodes) {
+    if (o.respawn > 0) continue;
+    const d = Math.hypot(o.x-head.x, o.y-head.y+0.8, o.z-head.z);
+    if (d < bestD) { best = o; bestD = d; }
+  }
+  if (!best) { playSlap('cave', 0.4); return; }
+  if (bagTotal() >= cfg.bagCap) {
+    showToast('Tas penuh! Jual di GILLA-RECYCLE [E]','danger');
+    playClick(); return;
+  }
+  const dmg = cfg.pickTier > 1 ? 2 : 1;
+  best.hp -= dmg;
+  best.shakeT = 0.25;
+  mineFlash = 0.12;
+  spawnBurst({x:best.x, y:best.y, z:best.z}, 12, best.col, 6, 0.42, 0.26, -8, 0.9);
+  if (best.hp <= 0) {
+    best.respawn = 10;
+    bag[best.type]++;
+    playPickaxeHit(true);
+    const val = { amethyst:60, gold:100, emerald:220, cyan:320 }[best.type] * (cfg.pickTier>1?1.5:1);
+    showToast(`+1 ${best.type.toUpperCase()} (+${Math.round(val)} Bolts)`,'ok',1.4);
+  } else {
+    playPickaxeHit(false);
+  }
+  updateHud();
+}
+
+function sellAllOre() {
+  const tot = bagTotal();
+  if (tot <= 0) { showToast('Belum ada ore! Tambang dulu di MINES','danger'); return; }
+  const val = bagValue();
+  cfg.bolts += val;
+  bag.amethyst=bag.gold=bag.emerald=bag.cyan=0;
+  saveCfg(); playSellChime();
+  showToast(`Terjual ${tot} ore! +${val} BOLTS`,'ok',2.4);
+  updateHud(); syncOS();
+}
+
+function updateHud() {
+  const pill = document.getElementById('statusPill');
+  const names = { hub:'LOBBY HUB', base:'THE BASE', mines:'MINES', backrooms:'BACKROOMS' };
+  const danger = !playerIsMonster && (activeZone==='base' || activeZone==='backrooms' || (activeZone==='mines' && head.z<MZ-4));
+  pill.classList.toggle('danger', danger);
+  document.getElementById('statusText').textContent = playerIsMonster ? `MONSTER: ${activeMonKind.toUpperCase()}` : names[activeZone];
+  document.getElementById('subStats').textContent = `LVL ${cfg.level}`;
+  document.getElementById('hudBolts').textContent = `${cfg.bolts} BOLTS`;
+  document.getElementById('hudBag').textContent = `ORE ${bagTotal()}/${cfg.bagCap}`;
+  const keysEl = document.getElementById('hudKeys');
+  const ks = [];
+  if (fuses>0) ks.push(`FUSE ${fuses}/2`);
+  if (hasKeycard) ks.push('KEYCARD');
+  keysEl.style.display = ks.length ? 'inline-block' : 'none';
+  keysEl.textContent = ks.join(' · ');
+
+  const tb = document.getElementById('btnTool');
+  tb.textContent = equipPickaxe ? 'Pickaxe' : 'Tangan';
+  tb.classList.toggle('active', equipPickaxe);
+  const fb = document.getElementById('btnFlash');
+  fb.classList.toggle('active', flashlightOn);
+}
+
+// ============================================================
+// 11. Inputs (True Dual-Hand Touch + PC WASD/Click/Pickaxe!)
+// ============================================================
+const keys = {};
+const padEls = [document.getElementById('padL'), document.getElementById('padR')];
+let lookPtr=null, mouseDrag=null, pointerLocked=false, touchJumpQueued=false;
+
+canvas.addEventListener('pointerdown', e => {
+  ensureAudio();
+  if (!gameStarted || osOpen) return;
+  if (e.pointerType === 'mouse') {
+    if (e.button === 0) {
+      if (equipPickaxe && activeZone==='mines') swingPickaxeOrMine();
+      else hands[0].clickPush = 0.24;
+    } else if (e.button === 2) {
+      hands[1].clickPush = 0.24;
+    }
+    if (!pointerLocked) mouseDrag = { id:e.pointerId, x:e.clientX, y:e.clientY };
+    return;
+  }
+  if (e.clientY < window.innerHeight * 0.43) {
+    lookPtr = { id:e.pointerId, x:e.clientX, y:e.clientY }; return;
+  }
+  const i = e.clientX < window.innerWidth*0.5 ? 0 : 1, h = hands[i];
+  if (h.id !== null) return;
+  h.id=e.pointerId; h.startX=e.clientX; h.startY=e.clientY; h.dx=0; h.dy=0; h.stuck=false;
+  padEls[i].style.left=e.clientX+'px'; padEls[i].style.top=e.clientY+'px'; padEls[i].classList.add('grab');
+});
+window.addEventListener('pointermove', e => {
+  if (pointerLocked && e.pointerType==='mouse' && gameStarted && !osOpen) {
+    yaw -= e.movementX*0.0032; pitch = clamp(pitch - e.movementY*0.0028, -1.3, 1.25); return;
+  }
+  if (mouseDrag && e.pointerId===mouseDrag.id && gameStarted && !osOpen) {
+    yaw -= (e.clientX-mouseDrag.x)*0.0055; pitch = clamp(pitch-(e.clientY-mouseDrag.y)*0.0045, -1.3, 1.25);
+    mouseDrag.x=e.clientX; mouseDrag.y=e.clientY;
+  }
+  if (lookPtr && e.pointerId===lookPtr.id) {
+    yaw -= (e.clientX-lookPtr.x)*0.0072; pitch = clamp(pitch-(e.clientY-lookPtr.y)*0.0055, -1.3, 1.25);
+    lookPtr.x=e.clientX; lookPtr.y=e.clientY;
+  }
+  for (let i=0;i<2;i++) {
+    const h = hands[i];
+    if (h.id===e.pointerId) {
+      h.dx = (e.clientX-h.startX)/74; h.dy = (e.clientY-h.startY)/74;
+      padEls[i].classList.toggle('stuck', h.stuck);
+    }
+  }
+});
+function releasePtr(e) {
+  if (mouseDrag && e.pointerId===mouseDrag.id) mouseDrag=null;
+  if (lookPtr && e.pointerId===lookPtr.id) lookPtr=null;
+  for (let i=0;i<2;i++) {
+    const h = hands[i];
+    if (h.id!==e.pointerId) continue;
+    const pushed=h.stuck; h.id=null; h.stuck=false; h.dx=0; h.dy=0;
+    padEls[i].style.left=i?'86%':'14%'; padEls[i].style.top='78%';
+    padEls[i].classList.remove('grab','stuck');
+    if (pushed) { const b=hands.every(o=>o.id===null)?1.3:1.12; vel.x*=b; vel.z*=b; if(vel.y>0) vel.y*=1.1; }
+  }
+}
+window.addEventListener('pointerup', releasePtr);
+window.addEventListener('pointercancel', releasePtr);
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+let activeInteract = null;
+function triggerInteract() {
+  if (activeInteract) { activeInteract.act(); return; }
+  openOS('map');
+}
+window.addEventListener('keydown', e => {
+  if (e.target.tagName==='INPUT') return;
+  keys[e.code] = true;
+  if (e.code==='Space' && gameStarted) e.preventDefault();
+  if (e.code==='KeyF') { thirdPerson=!thirdPerson; const b=document.getElementById('btnCam'); b.textContent=thirdPerson?'3P':'1P'; b.classList.toggle('active',thirdPerson); playClick(); }
+  if (e.code==='KeyV') { flashlightOn=!flashlightOn; updateHud(); playClick(); }
+  if (e.code==='KeyG') { equipPickaxe=!equipPickaxe; updateHud(); playClick(); }
+  if (e.code==='KeyM') { muted=!muted; const b=document.getElementById('btnMute'); b.textContent=muted?'Bisu':'Suara'; b.classList.toggle('active',muted); }
+  if (e.code==='KeyR' && gameStarted) { teleport('hub'); playClick(); }
+  if (e.code==='KeyE' && gameStarted && !osOpen) triggerInteract();
+  if (e.code==='Escape' && osOpen) closeOS();
+});
+window.addEventListener('keyup', e => { keys[e.code]=false; });
+
+document.getElementById('interactBtn').onclick = e => { e.stopPropagation(); ensureAudio(); triggerInteract(); };
+document.getElementById('btnJumpMob').addEventListener('pointerdown', e => { e.stopPropagation(); ensureAudio(); touchJumpQueued=true; });
+document.getElementById('btnSwingMob').addEventListener('pointerdown', e => { e.stopPropagation(); ensureAudio(); equipPickaxe=true; updateHud(); swingPickaxeOrMine(); });
+
+// ============================================================
+// 12. Physics (True Arm-Propulsion + Hand Slap Momentum!)
+// ============================================================
+let prevSlap = [false, false];
+function getHandOff(h, time, moving) {
+  if (h.id !== null) {
+    const lx = clamp(h.dx, -1.65, 1.65), ly = clamp(h.dy, -0.7, 2.25);
+    return turnYaw(h.s*1.12 + lx*1.15, -1.7 + (-ly*1.05), -1.9 + ly*1.7, yaw);
+  }
+  if (h.s>0 && swingTimer>0) {
+    const ext = Math.sin((swingTimer/0.24)*Math.PI);
+    return turnYaw(0.75, -0.85 - ext*0.5, -1.9 - ext*1.1, yaw);
+  }
+  if (h.clickPush > 0) {
+    const ext = Math.sin((h.clickPush/0.24)*Math.PI);
+    return turnYaw(h.s*0.72, -0.9 - ext*0.55, -1.9 - ext*1.25, yaw);
+  }
+  const sp = runPhase + (h.s>0 ? Math.PI : 0);
+  const swing = moving ? Math.sin(sp) : 0;
+  const lift = moving ? Math.max(0, Math.cos(sp))*0.65 : Math.sin(time*2+h.s)*0.07;
+  return turnYaw(h.s*1.08, -1.62 + lift + (moving?-0.22:0), -1.48 - swing*0.85, yaw);
+}
+
+function updatePlayer(dt, time) {
+  if (hitstop>0) { hitstop-=dt; return; }
+  shake = Math.max(0, shake-dt*4);
+  flashTimer = Math.max(0, flashTimer-dt);
+  mineFlash = Math.max(0, mineFlash-dt);
+  swingTimer = Math.max(0, swingTimer-dt);
+
+  let inF=0, inR=0;
+  if (gameStarted && !osOpen) {
+    if (keys['KeyW']||keys['ArrowUp']) inF++;
+    if (keys['KeyS']||keys['ArrowDown']) inF--;
+    if (keys['KeyD']||keys['ArrowRight']) inR++;
+    if (keys['KeyA']||keys['ArrowLeft']) inR--;
+  }
+  const moving = Math.abs(inF)+Math.abs(inR)>0;
+  const sprint = keys['ShiftLeft']||keys['ShiftRight'];
+
+  let pushSum = V(0,0,0), pushN = 0;
+  for (let i=0; i<2; i++) {
+    const h = hands[i];
+    if (h.clickPush>0) h.clickPush=Math.max(0, h.clickPush-dt);
+    const target = vAdd(head, getHandOff(h, time, moving));
+    if (h.id!==null && h.stuck) {
+      const diff = vSub(target, h.pos);
+      if (vDot(diff, h.normal)<=0.14 && vLen(diff)<7.2) {
+        pushSum = vAdd(pushSum, vSub(h.pos, target)); pushN++; continue;
+      }
+    }
+    h.stuck=false; h.pos={...target};
+    const hit = collideSphere(h.pos, 0.4);
+    if (hit) {
+      if (h.id!==null) { h.stuck=true; h.normal=hit.n; pushSum=vAdd(pushSum, vSub(h.pos,target)); pushN++; }
+      if (!prevSlap[i]) {
+        playSlap(hit.mat, Math.min(1, vLen(vel)/12) + (h.clickPush>0?0.45:0.15));
+        spawnBurst(h.pos, 3, 0xcac6b8, 2.5, 0.22, 0.16, -5, 0);
+        if (h.clickPush>0) {
+          vel.x += hit.n.x*10.5; vel.y += Math.max(hit.n.y*10.8, 5.2); vel.z += hit.n.z*10.5;
+        }
+      }
+      prevSlap[i]=true;
+    } else prevSlap[i]=false;
+  }
+
+  let moveStep;
+  if (pushN>0) {
+    moveStep = vScale(pushSum, 1/pushN);
+    const tv = vScale(moveStep, 1/dt);
+    vel.x += (tv.x-vel.x)*0.44; vel.y += (tv.y-vel.y)*0.44; vel.z += (tv.z-vel.z)*0.44;
+  } else {
+    vel.y -= 34*dt; moveStep = vScale(vel, dt);
+  }
+
+  if (gameStarted && !osOpen && moving) {
+    const ml=Math.hypot(inF,inR);
+    const wx=(-Math.sin(yaw)*inF + Math.cos(yaw)*inR)/ml;
+    const wz=(-Math.cos(yaw)*inF - Math.sin(yaw)*inR)/ml;
+    const maxSp = (playerIsMonster?15.2:13.2) * (sprint?1.24:1.0);
+    const dvx=wx*maxSp-vel.x, dvz=wz*maxSp-vel.z, dvl=Math.hypot(dvx,dvz);
+    if (dvl>0.01) { const k=Math.min(1, (grounded?62:20)*dt/dvl); vel.x+=dvx*k; vel.z+=dvz*k; }
+    runPhase += dt*(sprint?16:12.5);
+    if (grounded && Math.sin(runPhase*2)>0.94 && Math.random()<0.4) playSlap(currentMat, 0.3);
+  }
+
+  if (gameStarted && !osOpen && (keys['Space'] || touchJumpQueued)) {
+    touchJumpQueued = false;
+    if (grounded) { vel.y=15.0; vel.x*=1.06; vel.z*=1.06; grounded=false; playSlap(currentMat,0.8); }
+    else if (lastWallNormal) { vel.x=lastWallNormal.x*11+vel.x*.35; vel.y=14.4; vel.z=lastWallNormal.z*11+vel.z*.35; playSlap(lastWallMat,0.75); lastWallNormal=null; }
+  }
+
+  if (grounded && pushN===0 && !moving) { vel.x*=0.82; vel.z*=0.82; }
+  const vm=vLen(vel); if (vm>34){ const s=34/vm; vel.x*=s; vel.y*=s; vel.z*=s; }
+
+  grounded=false; lastWallNormal=null;
+  for (let s=0; s<4; s++) {
+    head.x+=moveStep.x*.25; head.y+=moveStep.y*.25; head.z+=moveStep.z*.25;
+    const body={x:head.x, y:head.y-1.08, z:head.z}, bef={...body};
+    const hit=collideSphere(body, 0.94);
+    if (hit) {
+      head.x+=body.x-bef.x; head.y+=body.y-bef.y; head.z+=body.z-bef.z;
+      const into=vDot(vel,hit.n);
+      if (into<0) { vel.x-=hit.n.x*into; vel.y-=hit.n.y*into; vel.z-=hit.n.z*into; }
+      if (hit.n.y>0.52) { grounded=true; currentMat=hit.mat; }
+      else if (Math.abs(hit.n.y)<0.45) { lastWallNormal=hit.n; lastWallMat=hit.mat; }
+    }
+  }
+  for (let i=0;i<2;i++) if (!hands[i].stuck) hands[i].pos=vAdd(head, getHandOff(hands[i],time,moving));
+  if (head.y<-10) teleport(activeZone);
+
+  // Check nearest interactable prompt
+  activeInteract = null;
+  let bestR = 1e9;
+  for (const it of interactables) {
+    if (it.cond && !it.cond()) continue;
+    const d = Math.hypot(head.x-it.x, head.z-it.z);
+    if (d < it.r && Math.abs(head.y-it.y)<6 && d<bestR) { activeInteract=it; bestR=d; }
+  }
+  const ib = document.getElementById('interactBtn');
+  if (!activeInteract && activeZone==='mines') {
+    const nearOre = oreNodes.find(o => o.respawn<=0 && Math.hypot(o.x-head.x,o.z-head.z)<5.2);
+    if (nearOre) {
+      ib.textContent = `Tambang ${nearOre.type.toUpperCase()} [Klik / G]`;
+      ib.className = 'show mine';
+      activeInteract = { act:()=>swingPickaxeOrMine() };
+    } else ib.className = '';
+  } else if (activeInteract) {
+    ib.textContent = activeInteract.label;
+    ib.className = 'show ' + (activeInteract.cls||'');
+  } else ib.className = '';
+}
+
+function updateMonster(dt, time) {
+  monster.safeT = Math.max(0, monster.safeT-dt);
+  const inDangerZone = (activeZone==='base' || activeZone==='backrooms' || activeZone==='mines');
+  if (!gameStarted || !inDangerZone || playerIsMonster) return;
+
+  const playerInDeep = activeZone==='mines' ? (head.z < MZ-4) : true;
+  let tx = monster.target.x, tz = monster.target.z, speed = activeMonKind==='angel'?10.4:(activeMonKind==='skewer'?9.8:9.2);
+
+  if (playerInDeep) {
+    tx = head.x; tz = head.z;
+    const d = Math.hypot(tx-monster.p.x, tz-monster.p.z);
+    if (d < 16) playHeartbeat(clamp(1 + (16-d)/6, 1, 2.8));
+    if (d < 2.25 && monster.safeT <= 0 && !osOpen) {
+      playHorrorSting(); shake=1.1; flashTimer=0.4; hitstop=0.05;
+      showToast(`TERTANGKAP ${activeMonKind.toUpperCase()}! Kembali ke Hub`,'danger',3.0);
+      teleport('hub'); return;
+    }
+  } else {
+    // Deep Mines monster patrols around (-15..15, MZ-26..MZ-8)
+    monster.patrolT -= dt;
+    if (monster.patrolT<=0) { monster.patrolT=3.5; monster.target=V((Math.random()-0.5)*34, 2.6, MZ-12-Math.random()*14); }
+    speed = 5.5;
+  }
+
+  let dx=tx-monster.p.x, dz=tz-monster.p.z, dl=Math.hypot(dx,dz)||1;
+  monster.v.x += (dx/dl*speed - monster.v.x)*Math.min(1,dt*5);
+  monster.v.z += (dz/dl*speed - monster.v.z)*Math.min(1,dt*5);
+  monster.p.x += monster.v.x*dt; monster.p.z += monster.v.z*dt;
+  const body = { x:monster.p.x, y:1.5, z:monster.p.z };
+  collideSphere(body, 0.96);
+  monster.p.x=body.x; monster.p.z=body.z;
+  // Keep monster inside Deep Mines when player isn't in Deep Mines
+  if (activeZone==='mines' && monster.p.z > MZ-6.5) monster.p.z = MZ-6.5;
+  monster.p.y = 2.6 + (activeMonKind==='angel' ? Math.sin(time*3.2)*0.35 : 0);
+
+  const ty = Math.atan2(-monster.v.x, -monster.v.z);
+  let dy = ty - monster.yaw; while(dy>Math.PI)dy-=Math.PI*2; while(dy<-Math.PI)dy+=Math.PI*2;
+  monster.yaw += dy*Math.min(1,dt*7);
+  monster.runPhase += dt*9.5;
+  const hand = s => vAdd(monster.p, turnYaw(s*1.2, -1.3+Math.sin(monster.runPhase+s*2)*0.4, -1.75-Math.cos(monster.runPhase+s*2)*0.55, monster.yaw));
+  monster.handL = hand(-1); monster.handR = hand(1);
+}
+
+// ============================================================
+// 13. UI Bindings (Menu + GillaOS Computer!)
+// ============================================================
+function buildSwatches(id) {
+  const el = document.getElementById(id); el.innerHTML='';
+  FUR_COLORS.forEach(c=>{
+    const b=document.createElement('button');
+    b.className='swatch'+(cfg.color===c.hex?' active':'');
+    b.style.background=hexCSS(c.hex); b.title=c.name;
+    b.onclick=()=>{ ensureAudio(); playClick(); cfg.color=c.hex; saveCfg(); buildSwatches('colorSwatches'); buildSwatches('colorSwatches2'); };
+    el.appendChild(b);
+  });
+}
+function buildHats() {
+  const el = document.getElementById('hatBtns'); el.innerHTML='';
+  HATS.forEach(h=>{
+    const b=document.createElement('button');
+    b.className='chip'+(cfg.hat===h.id?' active':''); b.style.flex='0 0 auto'; b.textContent=h.label;
+    b.onclick=()=>{ ensureAudio(); playClick(); cfg.hat=h.id; saveCfg(); buildHats(); };
+    el.appendChild(b);
+  });
+}
+buildSwatches('colorSwatches'); buildSwatches('colorSwatches2'); buildHats();
+
+['nameInput','nameInput2'].forEach(id=>{
+  const el=document.getElementById(id); el.value=cfg.name;
+  el.oninput=()=>{ cfg.name=(el.value.toUpperCase().replace(/[^A-Z0-9_ ]/g,'').slice(0,10)||'MONKE'); saveCfg(); document.getElementById('nameInput').value=el.value; document.getElementById('nameInput2').value=el.value; };
+});
+document.getElementById('roomInput').value = cfg.room;
+document.getElementById('menuRoomTag').textContent = `ROOM: ${cfg.room}`;
+document.getElementById('roomInput').oninput = e => {
+  cfg.room=(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8)||'GILLA1'); saveCfg();
+  document.getElementById('menuRoomTag').textContent=`ROOM: ${cfg.room}`;
+};
+
+document.querySelectorAll('#startZoneBtns .chip').forEach(b=>{
+  b.onclick=()=>{ ensureAudio(); playClick(); startZonePref=b.dataset.zone; document.querySelectorAll('#startZoneBtns .chip').forEach(x=>x.classList.toggle('active',x===b)); };
+});
+function syncMonBtns() {
+  document.querySelectorAll('#monPickBtns .chip').forEach(x=>x.classList.toggle('active',x.dataset.mon===monPref));
+  document.querySelectorAll('#osMonBtns .chip').forEach(x=>x.classList.toggle('active',x.dataset.mon===activeMonKind));
+}
+document.querySelectorAll('#monPickBtns .chip').forEach(b=>{
+  b.onclick=()=>{ ensureAudio(); playClick(); monPref=b.dataset.mon; activeMonKind=pickMonsterKind(); syncMonBtns(); };
+});
+document.querySelectorAll('#osMonBtns .chip').forEach(b=>{
+  b.onclick=()=>{ ensureAudio(); playClick(); monPref=b.dataset.mon; activeMonKind=b.dataset.mon; syncMonBtns(); showToast(`Monster diubah: ${activeMonKind.toUpperCase()}`,'danger'); };
+});
+
+function syncOS() {
+  document.getElementById('osStats').textContent = `LVL ${cfg.level} · ${cfg.bolts} BOLTS`;
+  document.getElementById('shopOreDesc').textContent = `${bagTotal()}/${cfg.bagCap} ore (nilai ${bagValue()} BOLTS)`;
+  const bp = document.getElementById('btnBuyPick');
+  bp.textContent = cfg.pickTier>1 ? 'DIMILIKI' : '300 BOLTS'; bp.disabled = cfg.pickTier>1 || cfg.bolts<300;
+  const bb = document.getElementById('btnBuyBag');
+  bb.textContent = cfg.bagCap>=100 ? 'DIMILIKI' : '250 BOLTS'; bb.disabled = cfg.bagCap>=100 || cfg.bolts<250;
+  const bl = document.getElementById('btnBuyLvl');
+  bl.textContent = `200 BOLTS (Lv${cfg.level}->${cfg.level+1})`; bl.disabled = cfg.bolts<200;
+  document.getElementById('btnSellOre').disabled = bagTotal()===0;
+  document.getElementById('btnBeHuman').classList.toggle('active', !playerIsMonster);
+  document.getElementById('btnBeMonster').classList.toggle('active', playerIsMonster);
+  syncMonBtns();
+}
+function openOS(tab='map') {
+  osOpen = true;
+  document.getElementById('osOverlay').classList.remove('hidden');
+  document.querySelectorAll('#osOverlay [data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));
+  document.querySelectorAll('.osPane').forEach(p=>p.classList.toggle('hidden', p.id!=='tab-'+tab));
+  syncOS(); playClick();
+}
+function closeOS() { osOpen=false; document.getElementById('osOverlay').classList.add('hidden'); playClick(); }
+
+document.querySelectorAll('#osOverlay [data-tab]').forEach(b=>{ b.onclick=()=>{ openOS(b.dataset.tab); }; });
+document.querySelectorAll('#osOverlay [data-tp]').forEach(b=>{ b.onclick=()=>{ closeOS(); teleport(b.dataset.tp); }; });
+document.getElementById('btnSellOre').onclick = sellAllOre;
+document.getElementById('btnBuyPick').onclick = ()=>{ if(cfg.bolts>=300 && cfg.pickTier<2){ cfg.bolts-=300; cfg.pickTier=2; saveCfg(); playSellChime(); showToast('Obsidian Pickaxe dibeli!','ok'); updateHud(); syncOS(); } };
+document.getElementById('btnBuyBag').onclick = ()=>{ if(cfg.bolts>=250 && cfg.bagCap<100){ cfg.bolts-=250; cfg.bagCap=100; saveCfg(); playSellChime(); showToast('Tactical Backpack (100 ore)!','ok'); updateHud(); syncOS(); } };
+document.getElementById('btnBuyLvl').onclick = ()=>{ if(cfg.bolts>=200){ cfg.bolts-=200; cfg.level++; saveCfg(); playSellChime(); showToast(`NAIK LEVEL ${cfg.level}!`,'ok'); updateHud(); syncOS(); } };
+document.getElementById('btnBeHuman').onclick = ()=>{ playerIsMonster=false; syncOS(); updateHud(); playClick(); };
+document.getElementById('btnBeMonster').onclick = ()=>{ playerIsMonster=true; syncOS(); updateHud(); playHorrorSting(); showToast(`KAMU JADI ${activeMonKind.toUpperCase()}!`,'danger'); };
+document.getElementById('btnCloseOS').onclick = closeOS;
+
+document.getElementById('btnPlay').onclick = () => {
+  ensureAudio(); playClick();
+  gameStarted = true;
+  document.getElementById('menuOverlay').classList.add('hidden');
+  document.body.classList.add('playing');
+  teleport(startZonePref);
+};
+document.getElementById('btnOS').onclick = e=>{ e.stopPropagation(); ensureAudio(); openOS('map'); };
+document.getElementById('btnTool').onclick = e=>{ e.stopPropagation(); ensureAudio(); equipPickaxe=!equipPickaxe; updateHud(); playClick(); };
+document.getElementById('btnFlash').onclick = e=>{ e.stopPropagation(); ensureAudio(); flashlightOn=!flashlightOn; updateHud(); playClick(); };
+document.getElementById('btnCam').onclick = e=>{ e.stopPropagation(); ensureAudio(); thirdPerson=!thirdPerson; const b=document.getElementById('btnCam'); b.textContent=thirdPerson?'3P':'1P'; b.classList.toggle('active',thirdPerson); playClick(); };
+document.getElementById('btnMute').onclick = e=>{ e.stopPropagation(); ensureAudio(); muted=!muted; const b=document.getElementById('btnMute'); b.textContent=muted?'Bisu':'Suara'; b.classList.toggle('active',muted); };
+document.getElementById('btnHub').onclick = e=>{ e.stopPropagation(); ensureAudio(); teleport('hub'); playClick(); };
+
+// ============================================================
+// 14. Main Render Loop (Per-Zone Atmosphere, Flashlight, Stencil Mirror!)
+// ============================================================
+const _proj = new Float32Array(16), _view = new Float32Array(16);
+const sunDir = vNorm({ x:0.35, y:0.86, z:0.36 });
+const ZONE_ATM = {
+  hub:       { fog:[0.24,0.27,0.30], sky:[0.85,0.88,0.92], gnd:[0.38,0.40,0.42], amb:0.82, near:16, far:54 },
+  base:      { fog:[0.09,0.11,0.13], sky:[0.58,0.62,0.68], gnd:[0.22,0.24,0.26], amb:0.46, near:10, far:42 },
+  mines:     { fog:[0.05,0.08,0.14], sky:[0.48,0.58,0.78], gnd:[0.18,0.20,0.28], amb:0.38, near:8,  far:38 },
+  backrooms: { fog:[0.36,0.33,0.16], sky:[0.92,0.88,0.60], gnd:[0.44,0.40,0.22], amb:0.68, near:11, far:44 },
+};
+let curFog = [...ZONE_ATM.hub.fog], curAmb = ZONE_ATM.hub.amb;
+let lastTime = performance.now(), time = 0;
+
+function drawNametag2D(pos, text, colBg, view, proj, w, h, dpr) {
+  const sp = projectPoint(pos, view, proj, w, h);
+  if (!sp || sp.z > 42 || sp.z < 1.1) return;
+  const fs = clamp((175/sp.z)*dpr, 10*dpr, 18*dpr);
+  ctx2d.font = `900 ${fs.toFixed(1)}px "SFMono-Regular", Consolas, monospace`;
+  const tw = ctx2d.measureText(text).width, px=6*dpr, bh=fs+6*dpr;
+  ctx2d.fillStyle = colBg; ctx2d.strokeStyle = 'rgba(255,255,255,.35)'; ctx2d.lineWidth = Math.max(1,1.3*dpr);
+  ctx2d.beginPath(); ctx2d.roundRect(sp.x-tw/2-px, sp.y-bh/2, tw+px*2, bh, 6*dpr); ctx2d.fill(); ctx2d.stroke();
+  ctx2d.fillStyle='#ffffff'; ctx2d.textAlign='center'; ctx2d.textBaseline='middle';
+  ctx2d.fillText(text, sp.x, sp.y+0.5*dpr);
+}
+
+function loop(now) {
+  const dt = Math.min((now-lastTime)/1000, 1/30) || 0.016;
+  lastTime = now; time += dt;
+  if (toastTimer>0){ toastTimer-=dt; if(toastTimer<=0) document.getElementById('toast').classList.remove('show'); }
+
+  if (gameStarted) { updatePlayer(dt, time); updateMonster(dt, time); }
+
+  // Ore respawn & hit shake
+  for (const o of oreNodes) {
+    if (o.respawn>0) { o.respawn-=dt; if(o.respawn<=0) o.hp=o.maxHp; }
+    if (o.shakeT>0) o.shakeT=Math.max(0, o.shakeT-dt);
+  }
+  // Particles
+  for (let i=particles.length-1;i>=0;i--) {
+    const pt=particles[i]; pt.life-=dt; if(pt.life<=0){particles.splice(i,1);continue;}
+    pt.vy+=pt.grav*dt; pt.x+=pt.vx*dt; pt.y+=pt.vy*dt; pt.z+=pt.vz*dt;
+  }
+
+  // Smooth atmosphere blending
+  const atm = ZONE_ATM[activeZone];
+  for(let i=0;i<3;i++) curFog[i]+=(atm.fog[i]-curFog[i])*Math.min(1,dt*4);
+  curAmb += (atm.amb-curAmb)*Math.min(1,dt*4);
+
+  // Camera
+  let camPos, camYaw=yaw, camPitch=pitch;
+  if (!gameStarted) {
+    const a = time*0.18;
+    camPos = { x:Math.sin(a)*13, y:5.6+Math.sin(time*0.5)*0.6, z:Math.cos(a)*11+1 };
+    camYaw = Math.atan2(camPos.x, camPos.z+5);
+    camPitch = -0.14;
+  } else if (thirdPerson) {
+    const dist = 6.8;
+    camPos = { x:head.x+Math.sin(yaw)*Math.cos(pitch)*dist, y:Math.max(1.2, head.y-Math.sin(pitch)*dist+1.8), z:head.z+Math.cos(yaw)*Math.cos(pitch)*dist };
+    collideSphere(camPos, 0.5);
+  } else {
+    camPos = { x:head.x-Math.sin(yaw)*0.22, y:head.y+0.08, z:head.z-Math.cos(yaw)*0.22 };
+  }
+  if (shake>0) { camPos.x+=(Math.random()-.5)*shake*.3; camPos.y+=(Math.random()-.5)*shake*.3; }
+
+  // Danger proximity vignette
+  const mDist = (activeZone==='base'||activeZone==='backrooms'||(activeZone==='mines'&&head.z<MZ-4)) ? vDist(monster.p, head) : 99;
+  const vig = document.getElementById('vignette');
+  vig.classList.toggle('danger', gameStarted && !playerIsMonster && mDist<13);
+  vig.classList.toggle('monster', gameStarted && playerIsMonster);
+  vig.classList.toggle('flash', flashTimer>0);
+  vig.classList.toggle('mineFlash', mineFlash>0);
+  vig.classList.toggle('speed', gameStarted && vLen(vel)>18);
+
+  const w=canvas.width, h=canvas.height;
+  gl.clearColor(curFog[0], curFog[1], curFog[2], 1);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  mat4Persp(_proj, 1.32, w/h, 0.22, 160);
+  mat4View(_view, camPos, camYaw, camPitch);
+
+  const flashDir = vNorm({ x:-Math.sin(camYaw)*Math.cos(camPitch), y:Math.sin(camPitch), z:-Math.cos(camYaw)*Math.cos(camPitch) });
+  gl.uniformMatrix4fv(loc.uProj, false, _proj);
+  gl.uniformMatrix4fv(loc.uView, false, _view);
+  gl.uniform3f(loc.uSunDir, sunDir.x, sunDir.y, sunDir.z);
+  gl.uniform3f(loc.uFogColor, curFog[0], curFog[1], curFog[2]);
+  gl.uniform1f(loc.uFogNear, atm.near);
+  gl.uniform1f(loc.uFogFar, atm.far);
+  gl.uniform3f(loc.uSkyTint, atm.sky[0], atm.sky[1], atm.sky[2]);
+  gl.uniform3f(loc.uGroundTint, atm.gnd[0], atm.gnd[1], atm.gnd[2]);
+  gl.uniform3f(loc.uCamPos, camPos.x, camPos.y, camPos.z);
+  gl.uniform3f(loc.uFlashPos, camPos.x, camPos.y, camPos.z);
+  gl.uniform3f(loc.uFlashDir, flashDir.x, flashDir.y, flashDir.z);
+  gl.uniform1f(loc.uFlashOn, (gameStarted && flashlightOn && activeZone!=='hub') ? 1 : 0);
+  gl.uniform1f(loc.uAmbBoost, curAmb);
+
+  // Draw solid world
+  for (let i=0;i<solids.length;i++) {
+    const b=solids[i]; if(!b.active) continue;
+    drawMesh(GEO.box,b.x,b.y,b.z,b.ax,b.ay,b.az,b.sx,b.sy,b.sz,b.color,b.tex,b.uvSx,b.uvSy,0,0,b.emissive,1,0);
+  }
+  // Draw opaque deco
+  for (let i=0;i<deco.length;i++) {
+    const d=deco[i]; if(d.alpha<0.99) continue;
+    drawMesh(d.geo,d.x,d.y,d.z,d.ax,d.ay,d.az,d.sx,d.sy,d.sz,d.color,d.tex,d.uvSx,d.uvSy,0,0,d.emissive,1,d.unlit);
+  }
+
+  // Draw Glowing Crystal Ore Veins in Mines!
+  for (const o of oreNodes) {
+    if (o.respawn>0) continue;
+    const sk = o.shakeT>0 ? Math.sin(time*55)*0.18 : 0;
+    const pulse = 0.55 + 0.18*Math.sin(time*3.2 + o.x);
+    drawMesh(GEO.crystal, o.x+sk, o.y, o.z, _idBasis.ax,_idBasis.ay,_idBasis.az, 1.5, 2.8, 1.5, o.col, TEX.crystal, 1,1,0,0, pulse, 1, 0);
+    const b2 = eulerBasis(0.32, 1.2, -0.28);
+    drawMesh(GEO.crystal, o.x+0.55+sk, o.y-0.2, o.z+0.35, b2.ax,b2.ay,b2.az, 1.0, 1.9, 1.0, o.col, TEX.crystal, 1,1,0,0, pulse, 1, 0);
+  }
+
+  // Draw Hub Monster Preview Podium Statues (Skewer, Grinner, Angel!)
+  if (Math.hypot(head.x, head.z)<42 || !gameStarted) {
+    PODIUMS.forEach((p, idx) => {
+      const py = 2.95 + Math.sin(time*2+idx)*0.08;
+      const pyaw = -0.6 + Math.sin(time*0.8+idx)*0.25;
+      const hl = vAdd({x:p.x,y:py,z:p.z}, turnYaw(-1.1,-1.0,-1.1+Math.sin(time*2.5+idx)*0.25, pyaw));
+      const hr = vAdd({x:p.x,y:py,z:p.z}, turnYaw( 1.1,-1.0,-1.1-Math.sin(time*2.5+idx)*0.25, pyaw));
+      drawGillaMonster(p.kind, {x:p.x,y:py,z:p.z}, pyaw, 0, hl, hr, time, true);
+    });
+    // Friendly Lobby Hub bots!
+    hubBots.forEach(hb => {
+      hb.phase += dt*2;
+      const hl = vAdd(hb.p, turnYaw(-1.1,-1.4+Math.sin(hb.phase)*0.2,-1.3, hb.yaw));
+      const hr = vAdd(hb.p, turnYaw( 1.1,-1.1+Math.cos(hb.phase*1.5)*0.4,-1.4, hb.yaw));
+      drawGillaMonke(hb.p, hb.yaw, 0.05*Math.sin(time*2), hl, hr, hb.color, hb.hat, time, true, false, 0);
+    });
+  }
+
+  // Draw Active Horror Monster in Base / Mines / Backrooms!
+  if (gameStarted && (activeZone==='base'||activeZone==='backrooms'||activeZone==='mines')) {
+    drawGillaMonster(activeMonKind, monster.p, monster.yaw, monster.pitch, monster.handL, monster.handR, time, true);
+  }
+
+  // Draw Player (full Gilla Monke OR Monster if "Jadi Monster!")
+  const showFull = !gameStarted || thirdPerson;
+  const pickAng = swingTimer>0 ? -1.1*Math.sin((swingTimer/0.24)*Math.PI) : 0.15;
+  if (playerIsMonster) {
+    drawGillaMonster(activeMonKind, head, yaw, pitch, hands[0].pos, hands[1].pos, time, showFull);
+  } else {
+    drawGillaMonke(head, yaw, pitch, hands[0].pos, hands[1].pos, cfg.color, cfg.hat, time, showFull, equipPickaxe, pickAng);
+  }
+
+  if (gameStarted) livePeers().forEach(q => drawGillaMonke(q.p, q.yaw, 0, q.l, q.r, q.c, q.h, time, true, false, 0));
+
+  // Live Stencil Mirror inside Lobby Hub!
+  if (head.x > MIRROR_X && Math.hypot(head.x, head.z)<24 && activeZone==='hub') {
+    gl.enable(gl.STENCIL_TEST); gl.clear(gl.STENCIL_BUFFER_BIT);
+    gl.stencilFunc(gl.ALWAYS,1,0xff); gl.stencilOp(gl.KEEP,gl.KEEP,gl.REPLACE);
+    gl.colorMask(false,false,false,false); gl.depthMask(false);
+    drawMesh(GEO.box, MIRROR_X+0.02, MIRROR_Y, MIRROR_Z, _idBasis.ax,_idBasis.ay,_idBasis.az, 0.04, MIRROR_H, MIRROR_W, 0xffffff, null,1,1,0,0,0,1,1);
+    gl.colorMask(true,true,true,true); gl.depthMask(true);
+    gl.stencilFunc(gl.EQUAL,1,0xff); gl.stencilOp(gl.KEEP,gl.KEEP,gl.KEEP);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    drawMesh(GEO.box, MIRROR_X-28, MIRROR_Y, MIRROR_Z, _idBasis.ax,_idBasis.ay,_idBasis.az, 0.1, 44, 48, 0x628c9b, TEX.mirror,1,1,0,0,0.2,1,1);
+    const mh = { x:MIRROR_X-(head.x-MIRROR_X), y:head.y, z:head.z };
+    const mHL = { x:MIRROR_X-(hands[0].pos.x-MIRROR_X), y:hands[0].pos.y, z:hands[0].pos.z };
+    const mHR = { x:MIRROR_X-(hands[1].pos.x-MIRROR_X), y:hands[1].pos.y, z:hands[1].pos.z };
+    if (playerIsMonster) drawGillaMonster(activeMonKind, mh, -yaw, pitch, mHR, mHL, time, true);
+    else drawGillaMonke(mh, -yaw, pitch, mHR, mHL, cfg.color, cfg.hat, time, true, equipPickaxe, pickAng);
+    gl.disable(gl.STENCIL_TEST);
+    gl.depthMask(false);
+    drawMesh(GEO.box, MIRROR_X+0.04, MIRROR_Y, MIRROR_Z, _idBasis.ax,_idBasis.ay,_idBasis.az, 0.02, MIRROR_H, MIRROR_W, 0xc2f0ff, TEX.mirror,1,1,0,0,0.08,0.16,1);
+    gl.depthMask(true);
+  }
+
+  // Translucent pass (soft round shadows, puddles, particles)
+  gl.depthMask(false);
+  drawBlobShadow(head, 0.02);
+  if (activeZone==='hub' || !gameStarted) {
+    hubBots.forEach(hb=>drawBlobShadow(hb.p, 0.02));
+  } else {
+    drawBlobShadow(monster.p, 0.02);
+  }
+  for (let i=0;i<deco.length;i++) {
+    const d=deco[i]; if(d.alpha>=0.99) continue;
+    drawMesh(d.geo,d.x,d.y,d.z,d.ax,d.ay,d.az,d.sx,d.sy,d.sz,d.color,d.tex,d.uvSx,d.uvSy,0,0,d.emissive,d.alpha,d.unlit);
+  }
+  for (const pt of particles) {
+    const s=pt.size*(pt.life/pt.maxLife);
+    drawMesh(GEO.box,pt.x,pt.y,pt.z,_idBasis.ax,_idBasis.ay,_idBasis.az,s,s,s,pt.color,null,1,1,0,0,pt.em,pt.life/pt.maxLife,1);
+  }
+  gl.depthMask(true);
+
+  // Crisp 2D Nametags
+  ctx2d.clearRect(0,0,w,h);
+  const dpr = Math.min(window.devicePixelRatio||1, 1.5);
+  if (activeZone==='hub' || !gameStarted) {
+    PODIUMS.forEach(p=>drawNametag2D({x:p.x,y:4.3,z:p.z}, p.kind.toUpperCase(), 'rgba(130,22,22,0.85)', _view,_proj,w,h,dpr));
+    hubBots.forEach(hb=>drawNametag2D({x:hb.p.x,y:hb.p.y+1.55,z:hb.p.z}, hb.name, 'rgba(16,24,28,0.75)', _view,_proj,w,h,dpr));
+  } else if (gameStarted) {
+    drawNametag2D({x:monster.p.x,y:monster.p.y+1.75,z:monster.p.z}, activeMonKind.toUpperCase(), 'rgba(145,20,16,0.9)', _view,_proj,w,h,dpr);
+  }
+  if (gameStarted) livePeers().forEach(q => drawNametag2D({x:q.p.x,y:q.p.y+1.65,z:q.p.z}, String(q.n), 'rgba(16,24,28,0.78)', _view,_proj,w,h,dpr));
+  if (showFull && gameStarted) {
+    drawNametag2D({x:head.x,y:head.y+1.65,z:head.z}, cfg.name, playerIsMonster?'rgba(145,20,16,0.9)':'rgba(16,24,28,0.78)', _view,_proj,w,h,dpr);
+  }
+
+  requestAnimationFrame(loop);
+}
+// ===== Multiplayer (Firebase Realtime Database via REST) =====
+const DB_URL = 'https://todpro-1c107-default-rtdb.firebaseio.com';
+const myId = Math.random().toString(36).slice(2,10);
+const peers = {};
+let netRoom = null, netES = null, netBusy = false;
+const roomUrl = (path='') => `${DB_URL}/rooms/${netRoom}/players${path}.json`;
+function setPeer(id, d) {
+  if (id===myId) return;
+  if (!d || !d.p || !d.l || !d.r) { delete peers[id]; return; }
+  peers[id] = { ...d, seen: performance.now() };
+}
+function netLeave() {
+  if (netES) netES.close();
+  if (netRoom) fetch(roomUrl('/'+myId), {method:'DELETE', keepalive:true}).catch(()=>{});
+  netES = null; netRoom = null;
+  for (const k in peers) delete peers[k];
+}
+function netJoin(room) {
+  netLeave(); netRoom = room;
+  netES = new EventSource(roomUrl());
+  netES.addEventListener('put', e => {
+    const {path, data} = JSON.parse(e.data);
+    const id = path.split('/')[1];
+    if (id) { if (path.split('/').length===2) setPeer(id, data); }
+    else for (const k in data||{}) setPeer(k, data[k]);
+  });
+  netES.addEventListener('patch', e => {
+    const {path, data} = JSON.parse(e.data);
+    if (path==='/') for (const k in data) setPeer(k, data[k]);
+  });
+}
+setInterval(() => {
+  if (!gameStarted) return;
+  if (cfg.room!==netRoom) netJoin(cfg.room);
+  if (netBusy) return;
+  netBusy = true;
+  const r = v => ({x:+v.x.toFixed(2), y:+v.y.toFixed(2), z:+v.z.toFixed(2)});
+  fetch(roomUrl('/'+myId), {method:'PUT', body:JSON.stringify({
+    n:cfg.name, c:cfg.color, h:cfg.hat, zone:activeZone, yaw:+yaw.toFixed(2),
+    p:r(head), l:r(hands[0].pos), r:r(hands[1].pos), t:Date.now()
+  })}).then(res => { if (!res.ok) showToast('Firebase menolak akses, cek rules','danger'); })
+    .catch(()=>{}).finally(()=>{ netBusy = false; });
+}, 150);
+addEventListener('pagehide', netLeave);
+function livePeers() {
+  const now = performance.now();
+  return Object.values(peers).filter(q => q.zone===activeZone && now-q.seen<5000);
+}
+
+updateHud();
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
